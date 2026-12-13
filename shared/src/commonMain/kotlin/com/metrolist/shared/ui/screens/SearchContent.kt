@@ -12,8 +12,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,7 +87,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -133,6 +137,9 @@ import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.FittingText
+import com.metrolist.shared.ui.components.MusicIconButton
+import com.metrolist.shared.ui.components.MusicSymbol
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -141,6 +148,7 @@ import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
@@ -264,6 +272,7 @@ fun SearchContent(
     val searchSuggestions = uiState.searchSuggestions
 
     val motion = rememberNavigationMotion()
+    val ios = musicStyle
     val contentState = searchPresentation(query, isQuerySubmitted)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -272,7 +281,7 @@ fun SearchContent(
         AnimatedContent(
             targetState = contentState,
             modifier = Modifier.fillMaxSize(),
-            transitionSpec = { motion.transition() },
+            transitionSpec = { if (ios && motion.enabled) fadeIn(tween(140)) togetherWith fadeOut(tween(100)) else motion.transition() },
             label = "Search content transition",
         ) { state ->
             Box(modifier = Modifier.fillMaxSize().blockInput(!transition.acceptsInput(EnterExitState.Visible))) {
@@ -347,6 +356,10 @@ private fun SearchEnterMotion(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    if (musicStyle) {
+        Box(modifier) { content() }
+        return
+    }
     AnimatedVisibility(
         visible = true,
         enter = fadeIn(spring(stiffness = Spring.StiffnessMediumLow)),
@@ -517,12 +530,16 @@ private fun SearchEmptyState(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
-                                    Icon(
-                                        MetrolistIcons.Outlined.History,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(24.dp),
-                                    )
+                                    if (musicStyle) {
+                                        MusicSymbol("clock", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    } else {
+                                        Icon(
+                                            MetrolistIcons.Outlined.History,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    }
                                     Text(
                                         text = historyItem,
                                         style = MaterialTheme.typography.titleMedium,
@@ -531,16 +548,20 @@ private fun SearchEmptyState(
                                         modifier = Modifier.weight(1f),
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
-                                    IconButton(
-                                        onClick = { onHistoryItemInsert(historyItem) },
-                                        shapes = IconButtonDefaults.shapes(),
-                                    ) {
-                                        Icon(
-                                            imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                            contentDescription = text.useSearchText,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(22.dp).rotate(45f),
-                                        )
+                                    if (musicStyle) {
+                                        MusicIconButton("arrow.up.left", text.useSearchText, { onHistoryItemInsert(historyItem) })
+                                    } else {
+                                        IconButton(
+                                            onClick = { onHistoryItemInsert(historyItem) },
+                                            shapes = IconButtonDefaults.shapes(),
+                                        ) {
+                                            Icon(
+                                                imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                                contentDescription = text.useSearchText,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(22.dp).rotate(45f),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -554,13 +575,16 @@ private fun SearchEmptyState(
                     modifier = Modifier.fillParentMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = text.startTypingToSearch,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        if (musicStyle) MusicSymbol("magnifyingglass", size = 46.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = text.startTypingToSearch,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
                 }
             }
         }
@@ -582,8 +606,8 @@ private fun RecentSectionTitle(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMediumEmphasized,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
+            color = if (musicStyle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (clearing) {
             ContainedLoadingIndicator(
@@ -591,12 +615,21 @@ private fun RecentSectionTitle(
                 label = stringResource(Res.string.clearing_search_history),
             )
         } else {
-            IconButton(onClick = onClearClick, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    imageVector = MetrolistIcons.Default.Close,
-                    contentDescription = text.clearSection(title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (musicStyle) {
+                MusicIconButton(
+                    "xmark.circle.fill",
+                    text.clearSection(title),
+                    onClearClick,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
+                IconButton(onClick = onClearClick, shapes = IconButtonDefaults.shapes()) {
+                    PlatformIcon(
+                        imageVector = MetrolistIcons.Default.Close,
+                        contentDescription = text.clearSection(title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -727,7 +760,7 @@ private fun SearchSuggestionsList(
                     Text(
                         text = text.suggestions,
                         style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (musicStyle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                         modifier =
                             Modifier
                                 .widthIn(
@@ -758,7 +791,7 @@ private fun SearchSuggestionsList(
                     Text(
                         text = text.recommended,
                         style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (musicStyle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                         modifier =
                             Modifier
                                 .widthIn(
@@ -798,7 +831,7 @@ private fun SearchSuggestionRow(
 
     Surface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (musicStyle) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
     ) {
         Row(
@@ -825,18 +858,22 @@ private fun SearchSuggestionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(32.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        MetrolistIcons.Outlined.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(18.dp),
-                    )
+            if (musicStyle) {
+                MusicSymbol("magnifyingglass", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(if (musicStyle) 11.dp else 100.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        PlatformIcon(
+                            MetrolistIcons.Outlined.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
             Text(
@@ -847,16 +884,20 @@ private fun SearchSuggestionRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(
-                onClick = onInsertClick,
-                shapes = IconButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = text.useSuggestion,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp).rotate(45f),
-                )
+            if (musicStyle) {
+                MusicIconButton("arrow.up.left", text.useSuggestion, onInsertClick)
+            } else {
+                IconButton(
+                    onClick = onInsertClick,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = text.useSuggestion,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp).rotate(45f),
+                    )
+                }
             }
         }
     }
@@ -1073,7 +1114,17 @@ private fun SearchResultsList(
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
                         SearchEnterMotion {
-                            SearchResultsShimmer(sectioned = selectedFilter == null)
+                            if (musicStyle) {
+                                Box(
+                                    Modifier.fillMaxWidth().padding(24.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) { ContainedLoadingIndicator() }
+                            } else {
+                                SearchResultsShimmer(
+                                    sectioned =
+                                        selectedFilter == null,
+                                )
+                            }
                         }
                     }
                 }
@@ -1348,7 +1399,7 @@ private fun TopResultCard(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.Center,
                                         ) {
-                                            Icon(
+                                            PlatformIcon(
                                                 MetrolistIcons.Rounded.Shuffle,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp),
@@ -1381,7 +1432,7 @@ private fun TopResultCard(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.Center,
                                         ) {
-                                            Icon(
+                                            PlatformIcon(
                                                 MetrolistIcons.Outlined.Sensors,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp),
@@ -1488,7 +1539,10 @@ private fun TopResultCard(
                                     onClick = { onItemLongClick(mainItem) },
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
-                                    Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.more_options))
+                                    PlatformIcon(
+                                        MetrolistIcons.Default.MoreVert,
+                                        contentDescription = stringResource(Res.string.more_options),
+                                    )
                                 }
                             }
                             if (relatedItems.isNotEmpty()) {
@@ -1646,7 +1700,7 @@ private fun TopResultCard(
                                                 onClick = onPlay,
                                                 enabled = podcastActions?.isLoading != true,
                                                 modifier = Modifier.height(40.dp),
-                                                shape = RoundedCornerShape(100.dp),
+                                                shape = RoundedCornerShape(if (musicStyle) 11.dp else 100.dp),
                                                 color = MaterialTheme.colorScheme.primary,
                                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                                             ) {
@@ -1655,7 +1709,7 @@ private fun TopResultCard(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.Center,
                                                 ) {
-                                                    Icon(MetrolistIcons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
+                                                    PlatformIcon(MetrolistIcons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
                                                     Spacer(Modifier.width(8.dp))
                                                     Text(
                                                         text.play,
@@ -1669,7 +1723,7 @@ private fun TopResultCard(
                                                 onClick = onSave,
                                                 enabled = canSave,
                                                 modifier = Modifier.height(40.dp),
-                                                shape = RoundedCornerShape(100.dp),
+                                                shape = RoundedCornerShape(if (musicStyle) 11.dp else 100.dp),
                                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 border =
@@ -1683,7 +1737,7 @@ private fun TopResultCard(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.Center,
                                                 ) {
-                                                    Icon(
+                                                    PlatformIcon(
                                                         MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd,
                                                         null,
                                                         modifier = Modifier.size(20.dp),
@@ -1704,7 +1758,10 @@ private fun TopResultCard(
                                         onClick = { onItemLongClick(mainItem) },
                                         shapes = IconButtonDefaults.shapes(),
                                     ) {
-                                        Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.more_options))
+                                        PlatformIcon(
+                                            MetrolistIcons.Default.MoreVert,
+                                            contentDescription = stringResource(Res.string.more_options),
+                                        )
                                     }
                                 }
                             }
@@ -1719,7 +1776,7 @@ private fun TopResultCard(
                                         onClick = onPlay,
                                         enabled = podcastActions?.isLoading != true,
                                         modifier = Modifier.height(36.dp).weight(1f),
-                                        shape = RoundedCornerShape(100.dp),
+                                        shape = RoundedCornerShape(if (musicStyle) 11.dp else 100.dp),
                                         color = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
                                     ) {
@@ -1728,7 +1785,7 @@ private fun TopResultCard(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.Center,
                                         ) {
-                                            Icon(MetrolistIcons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
+                                            PlatformIcon(MetrolistIcons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(8.dp))
                                             Text(text.play, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                                         }
@@ -1737,7 +1794,7 @@ private fun TopResultCard(
                                         onClick = onSave,
                                         enabled = canSave,
                                         modifier = Modifier.height(36.dp).weight(1f),
-                                        shape = RoundedCornerShape(100.dp),
+                                        shape = RoundedCornerShape(if (musicStyle) 11.dp else 100.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant,
                                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         border =
@@ -1751,7 +1808,11 @@ private fun TopResultCard(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.Center,
                                         ) {
-                                            Icon(MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd, null, modifier = Modifier.size(18.dp))
+                                            PlatformIcon(
+                                                MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd,
+                                                null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
                                             Spacer(Modifier.width(8.dp))
                                             Text(saveLabel, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                                         }
@@ -1891,7 +1952,7 @@ private fun TopResultItem(
         }
 
         IconButton(modifier = Modifier.navigationPopupSource(), onClick = onMenuClick, shapes = IconButtonDefaults.shapes()) {
-            Icon(
+            PlatformIcon(
                 imageVector = MetrolistIcons.Default.MoreVert,
                 contentDescription = stringResource(Res.string.more_options),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2148,8 +2209,8 @@ private fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = titleStyle,
-            color = MaterialTheme.colorScheme.primary,
+            style = if (musicStyle) MaterialTheme.typography.headlineMedium else titleStyle,
+            color = if (musicStyle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
             maxLines = 1,
         )
     }
@@ -2248,21 +2309,25 @@ private fun NoResultsFound(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Surface(
-                shape = ComponentShapes.AlbumArtShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(width = 136.dp, height = 112.dp).rotate(-45f),
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
+            if (musicStyle) {
+                MusicSymbol("magnifyingglass", size = 46.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Surface(
+                    shape = ComponentShapes.AlbumArtShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.size(width = 136.dp, height = 112.dp).rotate(-45f),
                 ) {
-                    Icon(
-                        MetrolistIcons.Outlined.Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp).rotate(45f),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PlatformIcon(
+                            MetrolistIcons.Outlined.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp).rotate(45f),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
                 }
             }
             Text(

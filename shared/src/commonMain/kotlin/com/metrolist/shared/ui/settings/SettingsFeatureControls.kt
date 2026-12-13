@@ -41,7 +41,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +83,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.settings.ThemeMode
 import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.singleLineMarquee
@@ -157,7 +157,7 @@ internal fun CanvasContentOrderSetting(
                     enabled = sourceEnabled && index > 0,
                     shapes = IconButtonDefaults.shapes(),
                 ) {
-                    Icon(MetrolistIcons.Outlined.KeyboardArrowUp, stringResource(Res.string.move_up))
+                    PlatformIcon(MetrolistIcons.Outlined.KeyboardArrowUp, stringResource(Res.string.move_up))
                 }
                 IconButton(
                     onClick = {
@@ -166,7 +166,7 @@ internal fun CanvasContentOrderSetting(
                     enabled = sourceEnabled && index < availableSources.lastIndex,
                     shapes = IconButtonDefaults.shapes(),
                 ) {
-                    Icon(MetrolistIcons.Outlined.KeyboardArrowDown, stringResource(Res.string.move_down))
+                    PlatformIcon(MetrolistIcons.Outlined.KeyboardArrowDown, stringResource(Res.string.move_down))
                 }
                 ExpressiveSwitch(
                     checked = source in enabledSources,
@@ -585,7 +585,7 @@ internal fun ThemeSeedColorSetting(
                         },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(
+                        PlatformIcon(
                             imageVector = MetrolistIcons.Filled.Check,
                             contentDescription = stringResource(Res.string.done),
                             tint = MaterialTheme.colorScheme.primary,

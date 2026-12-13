@@ -40,6 +40,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -55,11 +57,9 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
@@ -105,6 +105,7 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -259,9 +260,13 @@ import com.metrolist.shared.listentogether.network.UserInfo
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.Dialog
+import com.metrolist.shared.ui.components.DropdownAction
 import com.metrolist.shared.ui.components.DropdownMenu
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.hasRoomForTwoPanes
@@ -645,7 +650,7 @@ fun ListenTogetherServerScreen(
                 modifier = Modifier.navigationPopupSource(),
                 onClick = { showCustomServerDialog = true },
                 shape = ButtonRadius,
-                icon = { Icon(MetrolistIcons.Default.Add, contentDescription = null) },
+                icon = { PlatformIcon(MetrolistIcons.Default.Add, contentDescription = null) },
                 text = { Text(stringResource(Res.string.listen_together_add_custom_server)) },
             )
         },
@@ -796,7 +801,7 @@ fun ListenTogetherBlockedUsersScreen(
                 modifier = Modifier.navigationPopupSource(),
                 onClick = { showBlockDialog = true },
                 shape = ButtonRadius,
-                icon = { Icon(MetrolistIcons.Default.Add, contentDescription = null) },
+                icon = { PlatformIcon(MetrolistIcons.Default.Add, contentDescription = null) },
                 text = { Text(stringResource(Res.string.block)) },
             )
         },
@@ -817,7 +822,7 @@ fun ListenTogetherBlockedUsersScreen(
                             title = username,
                             trailingContent = {
                                 IconButton(onClick = { manager.unblockUser(username) }, shapes = IconButtonDefaults.shapes()) {
-                                    Icon(MetrolistIcons.Rounded.LockOpen, contentDescription = stringResource(Res.string.unblock))
+                                    PlatformIcon(MetrolistIcons.Rounded.LockOpen, contentDescription = stringResource(Res.string.unblock))
                                 }
                             },
                         )
@@ -871,7 +876,7 @@ fun ListenTogetherLogsScreen(
             ExtendedFloatingActionButton(
                 onClick = { manager.clearLogs() },
                 shape = ButtonRadius,
-                icon = { Icon(MetrolistIcons.Filled.Close, contentDescription = null) },
+                icon = { PlatformIcon(MetrolistIcons.Filled.Close, contentDescription = null) },
                 text = { Text(stringResource(Res.string.clear)) },
             )
         },
@@ -887,7 +892,7 @@ fun ListenTogetherLogsScreen(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Icon(MetrolistIcons.Outlined.Share, contentDescription = null)
+                    PlatformIcon(MetrolistIcons.Outlined.Share, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(Res.string.listen_together_share_logs))
                 }
@@ -898,7 +903,7 @@ fun ListenTogetherLogsScreen(
                 modifier = Modifier.size(48.dp),
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(MetrolistIcons.Default.ContentCopy, contentDescription = stringResource(Res.string.copy_logs))
+                PlatformIcon(MetrolistIcons.Default.ContentCopy, contentDescription = stringResource(Res.string.copy_logs))
             }
         }
         Surface(
@@ -1166,7 +1171,7 @@ private fun HeroHeader(
     compact: Boolean,
     onIconDoubleTap: (() -> Unit)?,
 ) {
-    val cookie = MaterialShapes.Cookie9Sided.toPolygonShape()
+    val cookie = if (musicStyle) CircleShape else MaterialShapes.Cookie9Sided.toPolygonShape()
     val currentDoubleTap by rememberUpdatedState(onIconDoubleTap)
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -1178,9 +1183,9 @@ private fun HeroHeader(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(Res.string.listen_together).replaceFirst(' ', '\n'),
+                text = stringResource(Res.string.listen_together).let { if (musicStyle) it else it.replaceFirst(' ', '\n') },
                 style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = if (musicStyle) FontWeight.Bold else FontWeight.ExtraBold,
                 lineHeight = if (compact) 30.sp else 36.sp,
             )
             Text(
@@ -1192,19 +1197,35 @@ private fun HeroHeader(
         Box(
             modifier =
                 Modifier
-                    .size(if (compact) 64.dp else 80.dp)
-                    .clip(cookie)
+                    .size(
+                        if (musicStyle) {
+                            52.dp
+                        } else if (compact) {
+                            64.dp
+                        } else {
+                            80.dp
+                        },
+                    ).clip(cookie)
                     .background(MaterialTheme.colorScheme.primaryContainer)
                     .pointerInput(Unit) {
                         detectTapGestures(onDoubleTap = { currentDoubleTap?.invoke() })
                     },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            PlatformIcon(
                 imageVector = MetrolistIcons.Outlined.Group,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(if (compact) 32.dp else 40.dp),
+                modifier =
+                    Modifier.size(
+                        if (musicStyle) {
+                            26.dp
+                        } else if (compact) {
+                            32.dp
+                        } else {
+                            40.dp
+                        },
+                    ),
             )
         }
     }
@@ -1276,7 +1297,7 @@ private fun UsernameRow(
                     shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 ) {
-                    Icon(
+                    PlatformIcon(
                         imageVector = MetrolistIcons.Outlined.Edit,
                         contentDescription = null,
                         modifier = Modifier.size(ButtonDefaults.IconSize),
@@ -1338,7 +1359,8 @@ private fun HostJoinTabs(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(32.dp))
+                .then(if (musicStyle) Modifier.selectableGroup() else Modifier)
+                .clip(RoundedCornerShape(if (musicStyle) 12.dp else 32.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1365,6 +1387,21 @@ private fun ExpressiveTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (musicStyle) {
+        val colors = MaterialTheme.colorScheme
+        Box(
+            modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(if (selected) colors.surface else Color.Transparent)
+                .selectable(selected, role = Role.Tab, onClick = onClick)
+                .heightIn(min = 44.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = MaterialTheme.typography.titleSmall, color = if (selected) colors.onSurface else colors.onSurfaceVariant)
+        }
+        return
+    }
     ToggleButton(
         checked = selected,
         onCheckedChange = { onClick() },
@@ -1608,7 +1645,7 @@ private fun ListenTogetherRoomScreen(
                             )
                         },
             ) {
-                Icon(MetrolistIcons.Outlined.Share, contentDescription = copyLinkLabel)
+                PlatformIcon(MetrolistIcons.Outlined.Share, contentDescription = copyLinkLabel)
             }
         },
     ) { paddingValues ->
@@ -1867,7 +1904,7 @@ private fun LeaveRoomButton(
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 ),
         ) {
-            Icon(
+            PlatformIcon(
                 imageVector = MetrolistIcons.AutoMirrored.Outlined.Logout,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
@@ -1894,7 +1931,7 @@ private fun ListenTogetherScaffold(
     val navigationIcon: @Composable () -> Unit = {
         if (onNavigateBack != null) {
             IconButton(onClick = onNavigateBack, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
             }
         }
     }
@@ -1907,13 +1944,17 @@ private fun ListenTogetherScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             if (onNavigateBack != null || title.isNotBlank() || actions != null) {
-                TopAppBar(
-                    title = { Text(title, fontWeight = FontWeight.SemiBold) },
-                    navigationIcon = navigationIcon,
-                    actions = actions ?: {},
-                    colors = colors,
-                    scrollBehavior = scrollBehavior,
-                )
+                if (musicStyle) {
+                    CollapsingTopAppBar(title, navigationIcon = navigationIcon, actions = actions ?: {}, scrollBehavior = null)
+                } else {
+                    TopAppBar(
+                        title = { Text(title, fontWeight = FontWeight.SemiBold) },
+                        navigationIcon = navigationIcon,
+                        actions = actions ?: {},
+                        colors = colors,
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
             }
         },
         content = content,
@@ -1929,7 +1970,7 @@ private fun SettingsNavigationCard(onClick: () -> Unit) {
                     title = stringResource(Res.string.settings),
                     description = stringResource(Res.string.listen_together_settings_description),
                     leadingContent = {
-                        Icon(
+                        PlatformIcon(
                             imageVector = MetrolistIcons.Outlined.Settings,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1937,7 +1978,7 @@ private fun SettingsNavigationCard(onClick: () -> Unit) {
                         )
                     },
                     trailingContent = {
-                        Icon(
+                        PlatformIcon(
                             imageVector = MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2099,6 +2140,7 @@ private fun ConnectedUserAvatar(
             }
         }
         DropdownMenu(
+            nativeActions = true,
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
             shape = RoundedCornerShape(20.dp),
@@ -2113,9 +2155,9 @@ private fun ConnectedUserAvatar(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
             if (showKick) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.kick_user)) },
-                    leadingIcon = { Icon(MetrolistIcons.AutoMirrored.Filled.Logout, contentDescription = null) },
+                DropdownAction(
+                    title = stringResource(Res.string.kick_user),
+                    leadingIcon = { PlatformIcon(MetrolistIcons.AutoMirrored.Filled.Logout, contentDescription = null) },
                     onClick = {
                         menuExpanded = false
                         onKick()
@@ -2123,9 +2165,9 @@ private fun ConnectedUserAvatar(
                 )
             }
             if (showBlock) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.block)) },
-                    leadingIcon = { Icon(MetrolistIcons.Outlined.Block, contentDescription = null) },
+                DropdownAction(
+                    title = stringResource(Res.string.block),
+                    leadingIcon = { PlatformIcon(MetrolistIcons.Outlined.Block, contentDescription = null) },
                     onClick = {
                         menuExpanded = false
                         onBlock()
@@ -2298,7 +2340,7 @@ private fun PendingActionButton(
         contentColor = contentColor,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp))
+            PlatformIcon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -2375,12 +2417,12 @@ private fun ServerRow(
         }
         onEdit?.let {
             IconButton(onClick = it, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Default.Edit, contentDescription = stringResource(Res.string.listen_together_edit_server))
+                PlatformIcon(MetrolistIcons.Default.Edit, contentDescription = stringResource(Res.string.listen_together_edit_server))
             }
         }
         onRemove?.let {
             IconButton(onClick = it, shapes = IconButtonDefaults.shapes()) {
-                Icon(
+                PlatformIcon(
                     MetrolistIcons.Default.Delete,
                     contentDescription = stringResource(Res.string.remove_server),
                 )

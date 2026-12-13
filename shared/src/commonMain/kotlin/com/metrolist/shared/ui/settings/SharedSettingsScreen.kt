@@ -79,9 +79,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,6 +92,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -100,6 +103,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
@@ -108,9 +112,12 @@ import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.MusicSymbol
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SwipeBackLayout
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.equalizer.MetroEqScreen
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -180,6 +187,7 @@ internal fun SharedSettingsRegistryScreen(
     modifier: Modifier = Modifier,
     registryFactory: @Composable (Int) -> SettingsUiRegistry,
 ) {
+    var goingBack by remember { mutableStateOf(false) }
     var settingsRevision by remember { mutableIntStateOf(0) }
     var pageStack by rememberSaveable {
         mutableStateOf(host.initialPage?.let { listOf(it.name) }.orEmpty())
@@ -198,7 +206,13 @@ internal fun SharedSettingsRegistryScreen(
     val navigationMotion = rememberNavigationMotion()
     val compactStateHolder = rememberSaveableStateHolder()
     val homeListState = rememberLazyListState()
-    val pageListStates = registry.pages.associate { page -> key(page.id) { page.id to rememberLazyListState() } }
+    val pageListStates =
+        if (musicStyle) {
+            // SaveableStateProvider below keeps the scroll state of visited compact pages.
+            null
+        } else {
+            registry.pages.associate { page -> key(page.id) { page.id to rememberLazyListState() } }
+        }
 
     fun openPage(
         pageId: SettingsPageId,
@@ -210,12 +224,14 @@ internal fun SharedSettingsRegistryScreen(
         if (nextStack == null) {
             host.onOpenPage(pageId)
         } else {
+            goingBack = false
             highlightedItemId = highlightedId
             pageStack = nextStack
         }
     }
 
     fun closePage() {
+        goingBack = true
         highlightedItemId = null
         pageStack = pageStack.dropLast(1)
     }
@@ -267,7 +283,7 @@ internal fun SharedSettingsRegistryScreen(
                         ) {
                             if (canNavigateBackFromSettings(pageStack, expanded = true)) {
                                 IconButton(onClick = ::closePage, shapes = IconButtonDefaults.shapes()) {
-                                    Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                                    PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                                 }
                             }
                             AnimatedContent(
@@ -288,7 +304,7 @@ internal fun SharedSettingsRegistryScreen(
                                 PlaylistImportProgressIndicator()
                             }
                             IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
-                                Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
+                                PlatformIcon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
                             }
                         }
                         Surface(
@@ -307,7 +323,7 @@ internal fun SharedSettingsRegistryScreen(
                                     pageId?.let(registry::get)?.let { page ->
                                         SettingsDetailPane(
                                             page = page,
-                                            listState = pageListStates.getValue(page.id),
+                                            listState = pageListStates?.getValue(page.id) ?: key(page.id) { rememberLazyListState() },
                                             host = host,
                                             onBack = ::closePage,
                                             highlightedItemId = highlightedItemId,
@@ -337,7 +353,7 @@ internal fun SharedSettingsRegistryScreen(
                     registry[pageId]?.let { page ->
                         CompactSettingsDetail(
                             page = page,
-                            listState = pageListStates.getValue(page.id),
+                            listState = pageListStates?.getValue(page.id) ?: key(page.id) { rememberLazyListState() },
                             bottomContentPadding = host.bottomContentPadding,
                             pageContent = host.pageContent,
                             lyricsPreview = host.lyricsPreview,
@@ -357,6 +373,7 @@ internal fun SharedSettingsRegistryScreen(
             PredictiveNavigationContent(
                 targetState = selectedPageId,
                 previousState = previousPageId,
+                isPop = musicStyle && goingBack,
                 backEnabled = canNavigateBackFromSettings(pageStack, expanded = false),
                 onBack = ::closePage,
                 modifier = Modifier.fillMaxSize(),
@@ -406,7 +423,7 @@ private fun CompactSettingsHome(
                                 },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                         }
                     }
                 },
@@ -414,7 +431,7 @@ private fun CompactSettingsHome(
                     if (host.platform == SettingsPlatform.DESKTOP) {
                         PlaylistImportProgressIndicator()
                         IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
+                            PlatformIcon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
                         }
                     }
                 },
@@ -494,7 +511,7 @@ private fun CompactSettingsDetail(
                             },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                        PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                     }
                 },
                 actions = {
@@ -611,19 +628,29 @@ private fun SettingsHomeList(
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val ios = musicStyle
     var query by rememberSaveable { mutableStateOf("") }
     val searchResults = rememberSettingsSearchResults(registry, query)
     DragScrollableColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().desktopArrowScroll(listState),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 16.dp else 4.dp),
+        verticalArrangement =
+            Arrangement.spacedBy(
+                if (query.isBlank()) {
+                    16.dp
+                } else if (ios) {
+                    0.dp
+                } else {
+                    4.dp
+                },
+            ),
     ) {
         item("search") {
             SettingsSearchField(
                 query = query,
                 onQueryChange = { query = it },
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = if (query.isBlank()) 0.dp else 12.dp),
+                modifier = Modifier.padding(horizontal = if (ios) 8.dp else 16.dp).padding(bottom = if (query.isBlank()) 0.dp else 12.dp),
             )
         }
         if (query.isBlank()) {
@@ -767,7 +794,7 @@ private fun SettingsPageList(
                         Box(
                             Modifier
                                 .padding(horizontal = 16.dp)
-                                .padding(bottom = if (index == group.items.lastIndex) 0.dp else 4.dp),
+                                .padding(bottom = if (musicStyle || index == group.items.lastIndex) 0.dp else 4.dp),
                         ) {
                             SettingsItemRow(
                                 item =
@@ -973,14 +1000,23 @@ private fun SettingsRootGroup(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = group.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+            style = if (musicStyle) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+            color = if (musicStyle) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
+            modifier =
+                Modifier
+                    .padding(
+                        start = if (musicStyle) 30.dp else 16.dp,
+                        end = 32.dp,
+                        top = 8.dp,
+                        bottom = if (musicStyle) 8.dp else 12.dp,
+                    ).semantics {
+                        heading()
+                    },
         )
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (musicStyle) 0.dp else 4.dp),
         ) {
             group.pages.forEachIndexed { index, pageId ->
                 registry[pageId]?.let { page ->
@@ -1000,6 +1036,37 @@ private fun SettingsRootGroup(
 }
 
 @Composable
+internal fun Modifier.preferenceSeparator(
+    last: Boolean,
+    inset: Dp,
+): Modifier {
+    if (last || !musicStyle) return this
+    val color = MaterialTheme.colorScheme.outlineVariant
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return drawBehind {
+        val y = size.height - 0.5f
+        val offset = inset.toPx().coerceAtMost(size.width)
+        drawLine(color, Offset(if (rtl) 0f else offset, y), Offset(if (rtl) size.width - offset else size.width, y))
+    }
+}
+
+@Composable
+internal fun PreferenceIcon(icon: ImageVector) {
+    val color =
+        when (icon.name.substringAfterLast('.')) {
+            "Palette", "SsidChart", "BarChart" -> Color(0xFF8957D8)
+            "Language", "Security", "Api", "SettingsBackupRestore" -> Color(0xFF1276E8)
+            "PlayArrow", "Lyrics", "MusicHistory" -> Color(0xFFED3457)
+            "Storage" -> Color(0xFFDA7814)
+            "Info" -> Color(0xFF268768)
+            else -> Color(0xFF71717A)
+        }
+    Box(Modifier.size(30.dp).background(color, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+        PlatformIcon(icon, null, Modifier.size(19.dp), Color.White)
+    }
+}
+
+@Composable
 internal fun SettingsNavigationRow(
     title: String,
     icon: ImageVector,
@@ -1013,12 +1080,13 @@ internal fun SettingsNavigationRow(
     iconTint: Color? = null,
     titleFontSize: TextUnit = TextUnit.Unspecified,
     trailingContent: (@Composable () -> Unit)? = {
-        Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant)
+        PlatformIcon(MetrolistIcons.Outlined.ChevronRight, null, tint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant)
     },
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val ios = musicStyle
     val shape = segmentedGroupShape(first, last, pressed)
     val containerColor by animateColorAsState(
         if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
@@ -1028,27 +1096,30 @@ internal fun SettingsNavigationRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
+                .heightIn(min = if (ios) 50.dp else 72.dp)
                 .then(focusModifier(shape))
                 .clip(shape)
                 .background(containerColor)
+                .preferenceSeparator(last, 60.dp)
                 .focusOutline(shape)
-                .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .clickable(interactionSource = interactionSource, indication = if (ios) null else ripple(), onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = if (ios) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val resolvedIconTint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
         Box(
-            modifier = Modifier.size(iconSize + 8.dp),
+            modifier = Modifier.size(if (ios) 30.dp else iconSize + 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (customIcon != null) {
                 customIcon(resolvedIconTint)
+            } else if (ios) {
+                PreferenceIcon(icon)
             } else {
                 Icon(icon, null, tint = resolvedIconTint, modifier = Modifier.size(iconSize))
             }
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(if (ios) 13.dp else 16.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
@@ -1087,8 +1158,8 @@ internal fun SettingsItemGroup(
             ) {
                 Text(
                     text = group.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = if (musicStyle) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+                    color = if (musicStyle) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -1103,7 +1174,7 @@ internal fun SettingsItemGroup(
         }
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (musicStyle) 0.dp else 4.dp),
         ) {
             group.items.forEachIndexed { index, item ->
                 SettingsItemRow(
@@ -1137,7 +1208,7 @@ private fun SettingsItemRow(
     onClick: () -> Unit,
 ) {
     val haptics = rememberMetrolistHaptics()
-    if (item.control == SettingsControl.MAIN_SWITCH) {
+    if (item.control == SettingsControl.MAIN_SWITCH && !musicStyle) {
         SettingsMainSwitch(
             title = item.title,
             checked = item.checked == true,
@@ -1152,7 +1223,7 @@ private fun SettingsItemRow(
     if (item.control == SettingsControl.CUSTOM) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
+            shape = if (musicStyle) segmentedGroupShape(first, last, false) else connectedShape(first, last, outer = 20.dp, inner = 5.dp),
             color = MaterialTheme.colorScheme.settingsRowContainerColor(),
         ) {
             Box(Modifier.alpha(if (item.enabled) 1f else 0.38f)) {
@@ -1163,14 +1234,23 @@ private fun SettingsItemRow(
     }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val ios = musicStyle
     val shape = segmentedGroupShape(first, last, pressed)
     val background by animateColorAsState(
         targetValue =
-            if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.settingsRowContainerColor(pressed),
+            when {
+                ios && highlighted -> MaterialTheme.colorScheme.surfaceContainer
+                highlighted -> MaterialTheme.colorScheme.primaryContainer
+                else -> MaterialTheme.colorScheme.settingsRowContainerColor(pressed)
+            },
         label = "settingsItemRow",
     )
     val titleColor by animateColorAsState(
-        if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        when {
+            ios && highlighted -> MaterialTheme.colorScheme.primary
+            highlighted -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
+        },
         label = "settingsItemTitle",
     )
     val descriptionColor by animateColorAsState(
@@ -1197,18 +1277,21 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
+                    .heightIn(min = if (ios) 50.dp else 72.dp)
                     .clip(shape)
                     .background(background)
+                    .preferenceSeparator(last, 16.dp)
                     .focusOutline(shape)
                     .then(
-                        if (item.control == SettingsControl.SWITCH && item.checked != null) {
+                        if ((item.control == SettingsControl.SWITCH || item.control == SettingsControl.MAIN_SWITCH) &&
+                            item.checked != null
+                        ) {
                             Modifier.toggleable(
                                 value = item.checked,
                                 enabled = interactive,
                                 role = Role.Switch,
                                 interactionSource = interactionSource,
-                                indication = ripple(),
+                                indication = if (ios) null else ripple(),
                                 onValueChange = {
                                     haptics.toggle(it)
                                     item.onCheckedChange?.invoke(it)
@@ -1219,7 +1302,7 @@ private fun SettingsItemRow(
                             Modifier.clickable(
                                 enabled = interactive,
                                 interactionSource = interactionSource,
-                                indication = ripple(),
+                                indication = if (ios) null else ripple(),
                                 onClick =
                                     if (item.control == SettingsControl.CHOICE) {
                                         { choiceMenuExpanded = true }
@@ -1228,10 +1311,10 @@ private fun SettingsItemRow(
                                     },
                             )
                         },
-                    ).padding(horizontal = 16.dp, vertical = 16.dp),
+                    ).padding(horizontal = 16.dp, vertical = if (ios) 10.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (ios) 3.dp else 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         item.title,
@@ -1248,7 +1331,7 @@ private fun SettingsItemRow(
                 (item.annotatedDescription ?: item.description?.let(::AnnotatedString))?.let {
                     Text(
                         it,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = if (ios) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         color = descriptionColor.copy(alpha = if (item.enabled) 1f else 0.38f),
                     )
                 }
@@ -1275,20 +1358,24 @@ private fun SettingsItemRow(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Icon(
-                        imageVector =
-                            if (item.control == SettingsControl.CHOICE) {
-                                if (choiceMenuExpanded) {
-                                    MetrolistIcons.Outlined.KeyboardArrowUp
+                    if (ios && item.control == SettingsControl.CHOICE) {
+                        MusicSymbol("chevron.up.chevron.down", size = 13.dp, color = descriptionColor)
+                    } else {
+                        PlatformIcon(
+                            imageVector =
+                                if (item.control == SettingsControl.CHOICE) {
+                                    if (choiceMenuExpanded) {
+                                        MetrolistIcons.Outlined.KeyboardArrowUp
+                                    } else {
+                                        MetrolistIcons.Outlined.KeyboardArrowDown
+                                    }
                                 } else {
-                                    MetrolistIcons.Outlined.KeyboardArrowDown
-                                }
-                            } else {
-                                MetrolistIcons.Outlined.ChevronRight
-                            },
-                        contentDescription = null,
-                        tint = descriptionColor.copy(alpha = if (item.enabled) 1f else 0.38f),
-                    )
+                                    MetrolistIcons.Outlined.ChevronRight
+                                },
+                            contentDescription = null,
+                            tint = descriptionColor.copy(alpha = if (item.enabled) 1f else 0.38f),
+                        )
+                    }
                 }
 
                 SettingsControl.NAVIGATION -> {
@@ -1302,7 +1389,7 @@ private fun SettingsItemRow(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = descriptionColor)
+                    PlatformIcon(MetrolistIcons.Outlined.ChevronRight, null, tint = descriptionColor)
                 }
 
                 SettingsControl.ACTION -> {

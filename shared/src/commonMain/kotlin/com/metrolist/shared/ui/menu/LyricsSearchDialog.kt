@@ -22,7 +22,6 @@ import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +64,7 @@ import com.metrolist.shared.generated.resources.search_online_short
 import com.metrolist.shared.generated.resources.song_title
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.withStaticCorners
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -103,7 +103,7 @@ fun LyricsSearchDialog(
         onDismissRequest = onDismiss,
         // The online actions share one row, so each button draws its own focus outline.
         outlineActions = onSearchOnline == null,
-        icon = { Icon(MetrolistIcons.Default.Search, contentDescription = null) },
+        icon = { PlatformIcon(MetrolistIcons.Default.Search, contentDescription = null) },
         title = { Text(stringResource(Res.string.search_lyrics)) },
         text = {
             Column(
@@ -223,7 +223,7 @@ private fun LyricsSearchOnlineActions(
                     shapes = IconButtonDefaults.shapes(),
                     modifier = Modifier.size(ButtonDefaults.MinHeight).tvFocusHighlight(CircleShape),
                 ) {
-                    Icon(MetrolistIcons.Outlined.Close, contentDescription = cancelLabel)
+                    PlatformIcon(MetrolistIcons.Outlined.Close, contentDescription = cancelLabel)
                 }
             } else {
                 OutlinedButton(
@@ -288,7 +288,7 @@ private fun LyricsSearchTextField(
         label = { Text(label) },
         trailingIcon = {
             IconButton(onClick = state::clearText, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Default.Clear, stringResource(Res.string.clear))
+                PlatformIcon(MetrolistIcons.Default.Clear, stringResource(Res.string.clear))
             }
         },
         lineLimits = TextFieldLineLimits.SingleLine,

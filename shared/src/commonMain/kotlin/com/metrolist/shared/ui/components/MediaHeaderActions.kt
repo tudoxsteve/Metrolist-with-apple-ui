@@ -129,7 +129,14 @@ fun InlineSearchRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(Modifier.weight(1f)) { orderControls?.invoke() }
-                    if (onSearchToggle != null) {
+                    if (onSearchToggle != null && musicStyle) {
+                        MusicIconButton(
+                            "magnifyingglass",
+                            stringResource(Res.string.search_songs),
+                            onSearchToggle,
+                            Modifier.focusRequester(searchButtonFocus),
+                        )
+                    } else if (onSearchToggle != null) {
                         FilledTonalIconButton(
                             onClick = onSearchToggle,
                             modifier = Modifier.focusRequester(searchButtonFocus).tvFocusHighlight(CircleShape),
@@ -272,7 +279,7 @@ fun CompactSearchBar(
 
     Surface(
         modifier = modifier.height(46.dp),
-        shape = RoundedCornerShape(100.dp),
+        shape = RoundedCornerShape(if (musicStyle) 11.dp else 100.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
     ) {
         Row(

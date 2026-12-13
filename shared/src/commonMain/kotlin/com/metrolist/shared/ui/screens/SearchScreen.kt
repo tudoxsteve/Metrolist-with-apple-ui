@@ -81,9 +81,15 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.DropdownMenu
+import com.metrolist.shared.ui.components.DropdownOption
+import com.metrolist.shared.ui.components.LocalDropdownPresenter
+import com.metrolist.shared.ui.components.LocalMusicControls
+import com.metrolist.shared.ui.components.MusicIconButton
+import com.metrolist.shared.ui.components.MusicSearchFocus
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
+import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.viewmodels.SearchViewModel
@@ -138,7 +144,15 @@ fun SearchScreen(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    val controls = LocalMusicControls.current
+    val nativeFocus = remember { MusicSearchFocus() }
+    val active = LocalRootContentActive.current
+    LaunchedEffect(active) {
+        if (!active) nativeFocus.dismiss?.invoke()
+    }
+
     fun dismissKeyboard() {
+        nativeFocus.dismiss?.invoke()
         keyboardController?.hide()
         focusManager.clearFocus()
     }
@@ -161,20 +175,44 @@ fun SearchScreen(
                         contentAlignment = Alignment.TopCenter,
                     ) {
                         Box(modifier = if (isWide) Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth() else Modifier.fillMaxWidth()) {
-                            SearchBar(
-                                query = query,
-                                onQueryChange = onQueryChange,
-                                onSearch = onSearch,
-                                onClear = { onQueryChange("") },
-                                onBack = onBack,
-                                onMicrophoneClick = onMicrophoneClick,
-                                microphoneContentDescription = text.microphoneContentDescription,
-                                isQuerySubmitted = isQuerySubmitted,
-                                focusRequester = focusRequester,
-                                placeholder = text.searchPlaceholder,
-                                backLabel = text.back,
-                                clearLabel = text.clear,
-                            )
+                            if (controls != null) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (isQuerySubmitted) {
+                                        MusicIconButton("chevron.backward", text.back, {
+                                            dismissKeyboard()
+                                            onBack()
+                                        })
+                                    }
+                                    controls.Search(
+                                        query,
+                                        text.searchPlaceholder,
+                                        onQueryChange,
+                                        onSearch,
+                                        Modifier.weight(1f),
+                                        nativeFocus,
+                                    )
+                                    if (onMicrophoneClick !=
+                                        null
+                                    ) {
+                                        MusicIconButton("mic.fill", text.microphoneContentDescription, onMicrophoneClick)
+                                    }
+                                }
+                            } else {
+                                SearchBar(
+                                    query = query,
+                                    onQueryChange = onQueryChange,
+                                    onSearch = onSearch,
+                                    onClear = { onQueryChange("") },
+                                    onBack = onBack,
+                                    onMicrophoneClick = onMicrophoneClick,
+                                    microphoneContentDescription = text.microphoneContentDescription,
+                                    isQuerySubmitted = isQuerySubmitted,
+                                    focusRequester = focusRequester,
+                                    placeholder = text.searchPlaceholder,
+                                    backLabel = text.back,
+                                    clearLabel = text.clear,
+                                )
+                            }
                         }
                     }
                 }
@@ -196,7 +234,10 @@ fun SearchScreen(
                         dismissKeyboard()
                         onHistoryItemClick(it)
                     },
-                    onHistoryItemInsert = onHistoryItemInsert,
+                    onHistoryItemInsert = {
+                        onHistoryItemInsert(it)
+                        nativeFocus.focus?.invoke()
+                    },
                     onClearHistory = onClearHistory,
                     onFilterSelected = onFilterSelected,
                     onLoadMore = onLoadMore,
@@ -479,8 +520,21 @@ fun SearchBar(
             }
         }
 
+        val presenter = LocalDropdownPresenter.current
+        val showingHistory = !isTv && isFocused && history.isNotEmpty() && query.isEmpty()
+        if (presenter != null && showingHistory) {
+            val removeLabel = stringResource(Res.string.remove_recent_search_action)
+            val entries =
+                history.flatMap { item ->
+                    listOf(
+                        DropdownOption(item) { onHistoryItemClick(item) },
+                        DropdownOption(removeLabel, item) { onRemoveHistoryItem(item) },
+                    )
+                }
+            presenter.Present(entries) { isFocused = false }
+        }
         DropdownMenu(
-            expanded = !isTv && isFocused && history.isNotEmpty() && query.isEmpty(),
+            expanded = presenter == null && showingHistory,
             onDismissRequest = { isFocused = false },
             offset = DpOffset(0.dp, 4.dp),
             modifier =

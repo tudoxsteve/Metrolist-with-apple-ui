@@ -17,9 +17,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,10 +87,14 @@ import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.MusicSelection
+import com.metrolist.shared.ui.components.MusicSymbol
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.PlaybackController
@@ -264,14 +268,26 @@ internal fun MobileAlbumScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val key = occurrenceKey(song)
-                            Checkbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
+                            if (musicStyle) {
+                                MusicSelection(selection.isSelected(key)) { selection.toggle(key) }
+                            } else {
+                                Checkbox(checked = selection.isSelected(key), onCheckedChange = { selection.toggle(key) })
+                            }
                         } else {
                             IconButton(
                                 modifier = Modifier.navigationPopupSource(),
                                 onClick = { onSongMenu(song) },
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                if (musicStyle) {
+                                    MusicSymbol(
+                                        "ellipsis",
+                                        stringResource(Res.string.more_options),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                } else {
+                                    PlatformIcon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                }
                             }
                         }
                     }
@@ -432,6 +448,7 @@ internal fun MobileArtistScreen(
         },
         onPlayAllClick = { playArtistSongs(false) },
         onShuffleClick = { playArtistSongs(true) },
+        onUnblockClick = { BlockedContent.unblockArtist(artistId) },
         onMixClick = {
             allSongs.firstOrNull { !it.isUnavailable }?.let { playbackController.startRadio(it) }
         },
@@ -957,7 +974,14 @@ internal fun MobilePlaylistScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val occurrenceKey = displayedRows[index].second
-                            Checkbox(checked = selection.isSelected(occurrenceKey), onCheckedChange = { selection.toggle(occurrenceKey) })
+                            if (musicStyle) {
+                                MusicSelection(selection.isSelected(occurrenceKey)) { selection.toggle(occurrenceKey) }
+                            } else {
+                                Checkbox(
+                                    checked = selection.isSelected(occurrenceKey),
+                                    onCheckedChange = { selection.toggle(occurrenceKey) },
+                                )
+                            }
                         } else {
                             IconButton(
                                 modifier = Modifier.navigationPopupSource(),
@@ -965,7 +989,15 @@ internal fun MobilePlaylistScreen(
                                 enabled = !reorderMode,
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                if (musicStyle) {
+                                    MusicSymbol(
+                                        "ellipsis",
+                                        stringResource(Res.string.more_options),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                } else {
+                                    PlatformIcon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                }
                             }
                         }
                     }

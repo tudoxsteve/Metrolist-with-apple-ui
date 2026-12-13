@@ -22,6 +22,10 @@ fun ExpressiveSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    LocalMusicControls.current?.let {
+        it.Toggle(checked, enabled, onCheckedChange, modifier)
+        return
+    }
     val haptics = rememberMetrolistHaptics()
     Switch(
         checked = checked,

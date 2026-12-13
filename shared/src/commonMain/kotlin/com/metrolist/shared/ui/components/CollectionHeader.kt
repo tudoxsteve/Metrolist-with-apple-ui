@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -23,6 +24,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -61,6 +64,30 @@ internal fun CollectionHeader(
     actions: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (musicStyle) {
+        Column(
+            modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val cover = RoundedCornerShape(12.dp)
+            artwork(
+                Modifier
+                    .widthIn(max = 320.dp)
+                    .fillMaxWidth(if (isWide) 0.92f else 0.76f)
+                    .aspectRatio(1f)
+                    .shadow(10.dp, cover)
+                    .clip(cover),
+                12.dp,
+            )
+            Spacer(Modifier.height(20.dp))
+            content()
+            actions?.let {
+                Spacer(Modifier.height(18.dp))
+                it()
+            }
+        }
+        return
+    }
     val headerModifier =
         when {
             isWide -> Modifier.fillMaxWidth()
@@ -131,6 +158,29 @@ fun CollectionHeaderNavigation(
     selectionControls: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    if (musicStyle && selectionControls == null && onBackClick != null) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
+                title?.invoke()
+                MusicIconButton(
+                    "chevron.backward",
+                    stringResource(Res.string.go_back),
+                    onBackClick,
+                    Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+                )
+                if (onMoreOptions != null) {
+                    MusicIconButton(
+                        "ellipsis.circle",
+                        stringResource(Res.string.more_options),
+                        onMoreOptions,
+                        Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).navigationPopupSource(),
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().weight(1f)) { content() }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         if (selectionControls != null) {
             Column(Modifier.fillMaxSize()) {

@@ -42,7 +42,6 @@ import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -50,7 +49,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -140,13 +138,17 @@ import com.metrolist.shared.generated.resources.statistics_time
 import com.metrolist.shared.generated.resources.wrapped
 import com.metrolist.shared.generated.resources.wrapped_short
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
+import com.metrolist.shared.ui.components.DropdownAction
 import com.metrolist.shared.ui.components.DropdownMenu
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.HeaderPlaybackButtons
 import com.metrolist.shared.ui.components.LoadingScreen
+import com.metrolist.shared.ui.components.MusicIconButton
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.ScrollingFabState
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.withStaticCorners
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -422,7 +424,7 @@ fun StatisticsScreen(
                                                         .tvFocusHighlight(CircleShape),
                                                 shapes = ButtonDefaults.shapes(),
                                             ) {
-                                                Icon(MetrolistIcons.Rounded.Shuffle, null)
+                                                PlatformIcon(MetrolistIcons.Rounded.Shuffle, null)
                                                 Spacer(Modifier.width(8.dp))
                                                 Text(stringResource(Res.string.shuffle), style = MaterialTheme.typography.titleMedium)
                                             }
@@ -506,7 +508,7 @@ fun StatisticsScreen(
                                 },
                                 expanded = fabState == ScrollingFabState.Expanded,
                                 icon = {
-                                    Icon(
+                                    PlatformIcon(
                                         MetrolistIcons.Outlined.Share,
                                         shareLabel.takeUnless { fabState == ScrollingFabState.Expanded },
                                     )
@@ -524,7 +526,7 @@ fun StatisticsScreen(
 @Composable
 private fun BackButton(onBack: () -> Unit) {
     IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = IconButtonDefaults.shapes()) {
-        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+        PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
     }
 }
 
@@ -581,41 +583,53 @@ private fun PeriodButtons(
                         },
                     ),
                 )
-                Icon(MetrolistIcons.Outlined.KeyboardArrowDown, null)
+                PlatformIcon(MetrolistIcons.Outlined.KeyboardArrowDown, null)
             })
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenu(nativeActions = true, expanded = expanded, onDismissRequest = { expanded = false }) {
                 StatisticsPeriodMode.entries.forEach { mode ->
-                    DropdownMenuItem(
+                    DropdownAction(
                         modifier = Modifier.tvFocusHighlight(RoundedCornerShape(4.dp)),
-                        text = {
-                            Text(
-                                stringResource(
-                                    if (mode ==
-                                        StatisticsPeriodMode.CALENDAR
-                                    ) {
-                                        Res.string.statistics_calendar_mode
-                                    } else {
-                                        Res.string.statistics_continuous_mode
-                                    },
-                                ),
-                            )
-                        },
+                        title =
+                            stringResource(
+                                if (mode ==
+                                    StatisticsPeriodMode.CALENDAR
+                                ) {
+                                    Res.string.statistics_calendar_mode
+                                } else {
+                                    Res.string.statistics_continuous_mode
+                                },
+                            ),
                         onClick = {
                             expanded = false
                             onModeSelected(mode)
                         },
                     )
                 }
-                DropdownMenuItem(modifier = Modifier.tvFocusHighlight(RoundedCornerShape(4.dp)), text = {
-                    Text(stringResource(Res.string.statistics_choose_dates))
-                }, onClick = {
-                    expanded = false
-                    showDates =
-                        true
-                })
+                DropdownAction(
+                    modifier =
+                        Modifier.tvFocusHighlight(
+                            RoundedCornerShape(4.dp),
+                        ),
+                    title = stringResource(Res.string.statistics_choose_dates),
+                    onClick = {
+                        expanded = false
+                        showDates =
+                            true
+                    },
+                )
             }
         }
         val labels = StatisticsPeriod.entries.map { periodLabel(it) }
+        if (musicStyle) {
+            StatisticsPeriod.entries.forEachIndexed { index, period ->
+                ExpressiveFilterChip(
+                    selected = state.dateRange == null && state.period == period,
+                    onClick = { onSelected(period) },
+                    label = { Text(labels[index]) },
+                )
+            }
+            return@Row
+        }
         ButtonGroup(
             overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
             modifier = Modifier.selectableGroup(),
@@ -642,7 +656,7 @@ private fun PeriodButtons(
                         }
                     },
                     menuContent = {
-                        DropdownMenuItem(text = { Text(labels[index]) }, onClick = { onSelected(period) })
+                        DropdownAction(title = labels[index], onClick = { onSelected(period) })
                     },
                 )
             }
@@ -659,7 +673,7 @@ private fun StatisticsCard(
         Text(
             title,
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = if (musicStyle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
             modifier =
                 Modifier
                     .semantics {
@@ -751,7 +765,7 @@ fun StatisticsDetailScreen(
     val listState = rememberLazyListState()
     val alpha by animateFloatAsState(if (isLoading) 0.7f else 1f, MaterialTheme.motionScheme.defaultEffectsSpec())
     Surface(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize().then(if (musicStyle) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { BackButton(onNavigateBack) }
             StatisticsRefreshIndicator(isLoading)
             errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
@@ -833,7 +847,7 @@ fun StatisticsDetailScreen(
                         }
                         onItemMenu?.let { menu ->
                             IconButton(onClick = { menu(item) }, enabled = !isLoading, shapes = IconButtonDefaults.shapes()) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options_for, item.title))
+                                PlatformIcon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options_for, item.title))
                             }
                         }
                     }
@@ -949,10 +963,19 @@ private fun StatisticsCarousel(
                         heading()
                     },
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (musicStyle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
             )
-            FilledIconButton(onClick = onOpenDetail, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.see_all))
+            if (musicStyle) {
+                MusicIconButton(
+                    "chevron.forward",
+                    stringResource(Res.string.see_all),
+                    onOpenDetail,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                FilledIconButton(onClick = onOpenDetail, shapes = IconButtonDefaults.shapes()) {
+                    PlatformIcon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.see_all))
+                }
             }
         }
         if (items.isEmpty()) {

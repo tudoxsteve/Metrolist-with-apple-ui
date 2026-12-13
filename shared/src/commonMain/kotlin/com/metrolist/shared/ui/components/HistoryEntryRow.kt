@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -169,28 +167,29 @@ fun HistoryEntryRow(
                         onClick = { menuExpanded = true },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(
+                        PlatformIcon(
                             MetrolistIcons.Outlined.MoreVert,
                             contentDescription = stringResource(Res.string.more_options),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     DropdownMenuPopup(
+                        nativeActions = true,
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
                     ) {
                         val menuItemCount = listOfNotNull(onEdit, onSongMenu).size + 1
                         DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                             if (onEdit != null) {
-                                DropdownMenuItem(
-                                    text = { Text(editText) },
+                                DropdownAction(
+                                    title = editText,
                                     shape = groupedMenuItemShapes(0, menuItemCount).shape,
                                     onClick = {
                                         menuExpanded = false
                                         onEdit()
                                     },
                                     leadingIcon = {
-                                        Icon(
+                                        PlatformIcon(
                                             MetrolistIcons.Outlined.Edit,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
@@ -199,15 +198,15 @@ fun HistoryEntryRow(
                                 )
                             }
                             if (onSongMenu != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.more_options)) },
+                                DropdownAction(
+                                    title = stringResource(Res.string.more_options),
                                     shape = groupedMenuItemShapes(if (onEdit == null) 0 else 1, menuItemCount).shape,
                                     onClick = {
                                         menuExpanded = false
                                         onSongMenu()
                                     },
                                     leadingIcon = {
-                                        Icon(
+                                        PlatformIcon(
                                             MetrolistIcons.Outlined.MoreVert,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
@@ -215,15 +214,15 @@ fun HistoryEntryRow(
                                     },
                                 )
                             }
-                            DropdownMenuItem(
-                                text = { Text(deleteText) },
+                            DropdownAction(
+                                title = deleteText,
                                 shape = groupedMenuItemShapes(menuItemCount - 1, menuItemCount).shape,
                                 onClick = {
                                     menuExpanded = false
                                     onDelete()
                                 },
                                 leadingIcon = {
-                                    Icon(
+                                    PlatformIcon(
                                         MetrolistIcons.Outlined.Delete,
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),
@@ -237,7 +236,7 @@ fun HistoryEntryRow(
             }
             onSongMenu?.takeUnless { isSelectMode || showInlineMenu }?.let { open ->
                 IconButton(modifier = Modifier.navigationPopupSource(), onClick = open, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                    PlatformIcon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
                 }
             }
         }

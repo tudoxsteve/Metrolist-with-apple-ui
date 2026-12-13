@@ -12,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +43,9 @@ fun LibraryItemContainer(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f).then(if (isGridView) Modifier.padding(gridCellInset()) else Modifier)) { content() }
-        if (!isGridView && onMenuClick != null) {
+        if (!isGridView && onMenuClick != null && musicStyle) {
+            MusicIconButton("ellipsis", stringResource(Res.string.more_options), onMenuClick, color = MaterialTheme.colorScheme.onSurface)
+        } else if (!isGridView && onMenuClick != null) {
             IconButton(
                 onClick = onMenuClick,
                 modifier = Modifier.width(60.dp).height(48.dp),

@@ -25,10 +25,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
@@ -74,7 +72,9 @@ import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.system_equalizer
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.BasicAlertDialog
+import com.metrolist.shared.ui.components.DropdownAction
 import com.metrolist.shared.ui.components.DropdownMenu
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -171,7 +171,7 @@ private fun EqualizerProfileDialog(
                         )
                     }
                     IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
+                        PlatformIcon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
                     }
                 }
                 if (!isAudioProcessingAvailable) {
@@ -196,7 +196,7 @@ private fun EqualizerProfileDialog(
                                     ),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(
+                                    PlatformIcon(
                                         MetrolistIcons.Outlined.BarChart,
                                         null,
                                         Modifier.size(36.dp),
@@ -268,17 +268,17 @@ private fun EqualizerProfileDialog(
                         Button(onClick = { importing = true }, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(Res.string.import_profile))
                         }
-                        DropdownMenu(expanded = importing, onDismissRequest = { importing = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.eq_wizard)) },
+                        DropdownMenu(nativeActions = true, expanded = importing, onDismissRequest = { importing = false }) {
+                            DropdownAction(
+                                title = stringResource(Res.string.eq_wizard),
                                 onClick = {
                                     importing = false
                                     changeProfile { onOpenMetroEq(true) }
                                 },
                             )
                             pickFile?.let { pick ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.import_from_file)) },
+                                DropdownAction(
+                                    title = stringResource(Res.string.import_from_file),
                                     onClick = {
                                         importing = false
                                         changeProfile { pick() }
@@ -334,21 +334,21 @@ private fun EqualizerProfileRow(
             Box {
                 var expanded by remember { mutableStateOf(false) }
                 IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                    PlatformIcon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
                 }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenu(nativeActions = true, expanded = expanded, onDismissRequest = { expanded = false }) {
                     Text(name, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.edit_in_metroeq)) },
-                        leadingIcon = { Icon(MetrolistIcons.Outlined.Tune, null) },
+                    DropdownAction(
+                        title = stringResource(Res.string.edit_in_metroeq),
+                        leadingIcon = { PlatformIcon(MetrolistIcons.Outlined.Tune, null) },
                         onClick = {
                             expanded = false
                             onEdit()
                         },
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.delete)) },
-                        leadingIcon = { Icon(MetrolistIcons.Outlined.Delete, null) },
+                    DropdownAction(
+                        title = stringResource(Res.string.delete),
+                        leadingIcon = { PlatformIcon(MetrolistIcons.Outlined.Delete, null) },
                         onClick = {
                             expanded = false
                             onDelete()

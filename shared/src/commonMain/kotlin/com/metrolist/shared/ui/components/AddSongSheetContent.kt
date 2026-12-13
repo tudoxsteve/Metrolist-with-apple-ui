@@ -18,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -157,7 +156,7 @@ fun AddSongSheetContent(
                             modifier = Modifier.weight(1f),
                             placeholder = { Text(stringResource(Res.string.search_songs)) },
                             leadingIcon = {
-                                Icon(
+                                PlatformIcon(
                                     imageVector = MetrolistIcons.Default.Search,
                                     contentDescription = null,
                                 )
@@ -165,7 +164,7 @@ fun AddSongSheetContent(
                             trailingIcon = {
                                 if (query.isNotEmpty()) {
                                     IconButton(onClick = { query = "" }, shapes = IconButtonDefaults.shapes()) {
-                                        Icon(
+                                        PlatformIcon(
                                             imageVector = MetrolistIcons.Default.Clear,
                                             contentDescription = stringResource(Res.string.clear_search),
                                         )

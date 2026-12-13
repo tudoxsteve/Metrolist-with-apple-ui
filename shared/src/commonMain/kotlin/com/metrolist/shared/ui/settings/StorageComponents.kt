@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -58,10 +57,13 @@ import com.metrolist.shared.generated.resources.size_used
 import com.metrolist.shared.generated.resources.storage_in_total
 import com.metrolist.shared.storage.storageUsageFraction
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.PlatformIcon
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
+import com.metrolist.shared.ui.utils.segmentedGroupShape
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -130,6 +132,10 @@ fun StorageSummary(
             }
         }
         if (totalBytes != null && totalBytes > 0) {
+            if (musicStyle) {
+                StorageMeter(storageUsageFraction(usedBytes, totalBytes), Modifier.fillMaxWidth().height(12.dp))
+                return@Column
+            }
             val stopColor = MaterialTheme.colorScheme.primary
             LinearProgressIndicator(
                 progress = { storageUsageFraction(usedBytes, totalBytes) },
@@ -152,15 +158,35 @@ fun StorageSummary(
 }
 
 @Composable
+private fun StorageMeter(
+    fraction: Float,
+    modifier: Modifier,
+) {
+    LinearProgressIndicator(
+        progress = { fraction.coerceIn(0f, 1f) },
+        modifier = modifier.clip(RoundedCornerShape(50)),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.outlineVariant,
+        gapSize = 0.dp,
+        strokeCap = StrokeCap.Butt,
+        drawStopIndicator = {},
+    )
+}
+
+@Composable
 fun StorageSection(
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (title != null) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (musicStyle) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            )
         }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (musicStyle) 0.dp else 3.dp), content = content)
     }
 }
 
@@ -176,12 +202,16 @@ private fun StorageTile(
 ) {
     val haptics = rememberMetrolistHaptics()
     val shape =
-        RoundedCornerShape(
-            topStart = if (isFirst) 24.dp else 4.dp,
-            topEnd = if (isFirst) 24.dp else 4.dp,
-            bottomStart = if (isLast) 24.dp else 4.dp,
-            bottomEnd = if (isLast) 24.dp else 4.dp,
-        )
+        if (musicStyle) {
+            segmentedGroupShape(isFirst, isLast, false)
+        } else {
+            RoundedCornerShape(
+                topStart = if (isFirst) 24.dp else 4.dp,
+                topEnd = if (isFirst) 24.dp else 4.dp,
+                bottomStart = if (isLast) 24.dp else 4.dp,
+                bottomEnd = if (isLast) 24.dp else 4.dp,
+            )
+        }
     Surface(
         modifier =
             Modifier.fillMaxWidth().clip(shape).then(
@@ -205,7 +235,7 @@ private fun StorageTile(
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Box(Modifier.heightIn(min = 56.dp).padding(16.dp)) { content() }
+        Box(Modifier.heightIn(min = 56.dp).preferenceSeparator(isLast, 16.dp).padding(16.dp)) { content() }
     }
 }
 
@@ -222,20 +252,24 @@ fun StorageUsageRow(
 ) {
     StorageTile(isFirst, isLast, onClick, onClickLabel = onClickLabel) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+            PlatformIcon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(label, style = MaterialTheme.typography.titleMedium)
                 Text(sizeText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                )
+                if (musicStyle) {
+                    StorageMeter(progress, Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp))
+                } else {
+                    LinearProgressIndicator(
+                        progress = { progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                    )
+                }
             }
             if (onClick != null && onClickLabel != null) {
                 IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
+                    PlatformIcon(
                         MetrolistIcons.Outlined.Delete,
                         contentDescription = onClickLabel,
                         modifier = Modifier.size(20.dp),

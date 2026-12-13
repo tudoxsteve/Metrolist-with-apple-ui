@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -89,7 +88,9 @@ import com.metrolist.shared.repository.LyricsEditorAutosave
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.BasicAlertDialog
+import com.metrolist.shared.ui.components.DropdownAction
 import com.metrolist.shared.ui.components.DropdownMenu
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.LocalPlaybackController
@@ -245,7 +246,7 @@ fun LyricsEditorScreen(
                         IconButton(
                             onClick = ::close,
                             enabled = !busy,
-                        ) { Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back)) }
+                        ) { PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back)) }
                     },
                 )
             },
@@ -263,7 +264,7 @@ fun LyricsEditorScreen(
                             editor.deleteLines()
                         }
                     }, enabled = ready && !busy) {
-                        Icon(
+                        PlatformIcon(
                             MetrolistIcons.Outlined.Delete,
                             stringResource(Res.string.lyrics_editor_delete_line),
                         )
@@ -292,50 +293,52 @@ fun LyricsEditorScreen(
                         IconButton(onClick = {
                             more = true
                         }, enabled = ready && !busy) {
-                            Icon(
+                            PlatformIcon(
                                 MetrolistIcons.Outlined.MoreVert,
                                 stringResource(Res.string.lyrics_editor_more),
                             )
                         }
-                        DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                            DropdownMenuItem(text = {
-                                Text(
-                                    stringResource(Res.string.lyrics_editor_shift_all_earlier),
-                                )
-                            }, enabled = current.isValid, onClick = {
-                                more =
-                                    false
-                                ; update { editor.shift(-500, all = true) }
-                            })
-                            DropdownMenuItem(text = {
-                                Text(
-                                    stringResource(Res.string.lyrics_editor_shift_all_later),
-                                )
-                            }, enabled = current.isValid, onClick = {
-                                more =
-                                    false
-                                ; update { editor.shift(500, all = true) }
-                            })
-                            DropdownMenuItem(text = { Text(stringResource(Res.string.lyrics_editor_sync)) }, onClick = {
+                        DropdownMenu(nativeActions = true, expanded = more, onDismissRequest = { more = false }) {
+                            DropdownAction(
+                                title =
+                                    stringResource(
+                                        Res.string.lyrics_editor_shift_all_earlier,
+                                    ),
+                                enabled = current.isValid,
+                                onClick = {
+                                    more =
+                                        false
+                                    ; update { editor.shift(-500, all = true) }
+                                },
+                            )
+                            DropdownAction(
+                                title =
+                                    stringResource(
+                                        Res.string.lyrics_editor_shift_all_later,
+                                    ),
+                                enabled = current.isValid,
+                                onClick = {
+                                    more =
+                                        false
+                                    ; update { editor.shift(500, all = true) }
+                                },
+                            )
+                            DropdownAction(title = stringResource(Res.string.lyrics_editor_sync), onClick = {
                                 more = false
                                 update { editor.timestamp(playback.currentPositionMs()) }
                             })
-                            DropdownMenuItem(text = { Text(stringResource(Res.string.lyrics_editor_revert)) }, onClick = {
+                            DropdownAction(title = stringResource(Res.string.lyrics_editor_revert), onClick = {
                                 more = false
                                 reverting =
                                     true
                             })
-                            DropdownMenuItem(text = {
-                                Text(
-                                    stringResource(Res.string.lyrics_editor_export),
-                                )
-                            }, enabled = current.isValid, onClick = {
+                            DropdownAction(title = stringResource(Res.string.lyrics_editor_export), enabled = current.isValid, onClick = {
                                 more =
                                     false
                                 ; syncInput()
                                 exporting = true
                             })
-                            DropdownMenuItem(text = { Text(stringResource(Res.string.lyrics_editor_import)) }, onClick = {
+                            DropdownAction(title = stringResource(Res.string.lyrics_editor_import), onClick = {
                                 more = false
                                 importing =
                                     true

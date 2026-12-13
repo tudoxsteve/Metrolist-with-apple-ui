@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
@@ -280,7 +279,7 @@ internal fun AccountMenuContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                PlatformIcon(
                     MetrolistIcons.Outlined.Token,
                     contentDescription = null,
                     tint = colorScheme.onSurfaceVariant,
@@ -448,7 +447,7 @@ private fun AccountMenuGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (musicStyle) 0.dp else 4.dp), content = content)
 }
 
 @Composable
@@ -467,10 +466,11 @@ private fun AccountMenuHero(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val heroShape = segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
-    val avatarShape = MaterialShapes.Cookie9Sided.toPolygonShape()
-    val reveal = remember { Animatable(0f) }
+    val avatarShape = if (musicStyle) CircleShape else MaterialShapes.Cookie9Sided.toPolygonShape()
+    val ios = musicStyle
+    val reveal = remember(ios) { Animatable(if (ios) 1f else 0f) }
     val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    LaunchedEffect(Unit) { reveal.animateTo(1f, spatial) }
+    LaunchedEffect(ios) { if (!ios) reveal.animateTo(1f, spatial) }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
@@ -525,7 +525,7 @@ private fun AccountMenuHero(
                     shape = avatarShape,
                 )
             } else {
-                Icon(
+                PlatformIcon(
                     MetrolistIcons.Outlined.AccountCircle,
                     contentDescription = null,
                     tint = colorScheme.onPrimary,
@@ -561,7 +561,7 @@ private fun AccountMenuHero(
                 colors = IconButtonDefaults.iconButtonColors(contentColor = colorScheme.error),
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(
+                PlatformIcon(
                     MetrolistIcons.AutoMirrored.Outlined.Logout,
                     contentDescription = stringResource(Res.string.action_logout),
                 )

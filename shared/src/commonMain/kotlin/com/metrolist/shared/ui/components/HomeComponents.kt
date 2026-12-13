@@ -32,7 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.artist_play_all
 import com.metrolist.shared.generated.resources.see_all
+import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.artistArtworkShape
@@ -121,7 +123,7 @@ fun SectionTitle(
             Spacer(modifier = Modifier.width(10.dp))
         }
 
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f, fill = !musicStyle)) {
             if (label != null) {
                 Text(
                     text = label,
@@ -138,11 +140,20 @@ fun SectionTitle(
                 style = titleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (musicStyle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
             )
         }
 
-        if (onClick != null) {
+        if (musicStyle) {
+            Spacer(Modifier.width(5.dp))
+            if (onClick != null) {
+                MusicSymbol("chevron.forward", size = 15.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (onShuffleClick != null) {
+                MusicIconButton("shuffle", shuffleLabel ?: stringResource(Res.string.shuffle), onShuffleClick)
+            } else if (onPlayAllClick != null) {
+                MusicIconButton("play.fill", playAllLabel ?: stringResource(Res.string.artist_play_all), onPlayAllClick)
+            }
+        } else if (onClick != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (showSeeAllLabel && seeAllLabel != null) {
                     Text(

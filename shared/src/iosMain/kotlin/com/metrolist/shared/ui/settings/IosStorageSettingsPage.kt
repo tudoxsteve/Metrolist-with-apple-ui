@@ -1,6 +1,5 @@
 package com.metrolist.shared.ui.settings
 
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,6 +52,7 @@ import com.metrolist.shared.storage.cacheAllocationBytes
 import com.metrolist.shared.storage.imageCacheLimitOptions
 import com.metrolist.shared.storage.songCacheLimitIndex
 import com.metrolist.shared.storage.storageUsageFraction
+import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -278,7 +278,7 @@ fun IosStorageSettingsPage(
                     Settings.shared.autoDownloadOnLike = autoDownloadOnLike
                 },
                 isLast = true,
-                trailingContent = { Switch(autoDownloadOnLike, onCheckedChange = null) },
+                trailingContent = { ExpressiveSwitch(autoDownloadOnLike, onCheckedChange = null) },
             )
         }
         StorageSection(songTitle) {
@@ -291,7 +291,7 @@ fun IosStorageSettingsPage(
                     cacheEnabled = !cacheEnabled
                     Settings.shared.songCacheEnabled = cacheEnabled
                 },
-                trailingContent = { Switch(cacheEnabled, onCheckedChange = null) },
+                trailingContent = { ExpressiveSwitch(cacheEnabled, onCheckedChange = null) },
             )
             StorageSliderRow(
                 stringResource(Res.string.max_song_cache_size),

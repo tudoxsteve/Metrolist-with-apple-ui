@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +46,8 @@ import com.metrolist.shared.generated.resources.wrapped_home_body
 import com.metrolist.shared.generated.resources.wrapped_home_card_dismissed
 import com.metrolist.shared.generated.resources.wrapped_home_title
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.MusicSymbol
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.toPolygonShape
 import kotlinx.datetime.LocalDate
@@ -95,6 +101,31 @@ private fun WrappedHomeCardContent(
     onClick: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
+    if (musicStyle) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 6.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF941039), Color(0xFFD42752), Color(0xFFB02061))))
+                .clickable(onClick = onClick)
+                .padding(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MusicSymbol("waveform", size = 36.dp, color = Color.White)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.wrapped_home_title, year), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text(
+                    stringResource(Res.string.wrapped_home_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.9f),
+                )
+            }
+            MusicSymbol("chevron.forward", size = 14.dp, color = Color.White)
+        }
+        return
+    }
     val dark = c.surface.luminance() < 0.5f
     val container = if (dark) c.primaryContainer else c.primaryFixed
     val content = if (dark) c.onPrimaryContainer else c.onPrimaryFixed

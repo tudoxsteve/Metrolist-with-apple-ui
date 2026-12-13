@@ -67,6 +67,7 @@ fun AlbumHeader(
     ) {
         Text(
             text = album.title,
+            textAlign = if (musicStyle) TextAlign.Center else TextAlign.Unspecified,
             modifier = titleModifier,
             style = MaterialTheme.typography.headlineMediumEmphasized,
             maxLines = 2,
@@ -81,6 +82,7 @@ fun AlbumHeader(
         )
         Text(
             text = albumMetadataText(album, songs),
+            textAlign = if (musicStyle) TextAlign.Center else TextAlign.Unspecified,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

@@ -5,14 +5,12 @@ package com.metrolist.shared.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -64,10 +62,10 @@ internal fun ReorderMenu(
                 stringResource(Res.string.playlist_reorder),
             )
         }
-        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenuPopup(nativeActions = true, expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.move_to_top)) },
+                DropdownAction(
+                    title = stringResource(Res.string.move_to_top),
                     shape = groupedMenuItemShapes(0, 4).shape,
                     modifier = Modifier.tvFocusHighlight(),
                     enabled = onMoveToTop != null,
@@ -76,8 +74,8 @@ internal fun ReorderMenu(
                         onMoveToTop?.invoke()
                     },
                 )
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.move_up)) },
+                DropdownAction(
+                    title = stringResource(Res.string.move_up),
                     shape = groupedMenuItemShapes(1, 4).shape,
                     modifier = Modifier.tvFocusHighlight(),
                     enabled = onMoveUp != null,
@@ -86,8 +84,8 @@ internal fun ReorderMenu(
                         onMoveUp?.invoke()
                     },
                 )
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.move_down)) },
+                DropdownAction(
+                    title = stringResource(Res.string.move_down),
                     shape = groupedMenuItemShapes(2, 4).shape,
                     modifier = Modifier.tvFocusHighlight(),
                     enabled = onMoveDown != null,
@@ -96,8 +94,8 @@ internal fun ReorderMenu(
                         onMoveDown?.invoke()
                     },
                 )
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.move_to_bottom)) },
+                DropdownAction(
+                    title = stringResource(Res.string.move_to_bottom),
                     shape = groupedMenuItemShapes(3, 4).shape,
                     modifier = Modifier.tvFocusHighlight(),
                     enabled = onMoveToBottom != null,

@@ -265,7 +265,12 @@ private func redactDiagnosticValue(_ value: Any) -> Any {
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController()
+        if #available(iOS 26.0, *), !ProcessInfo.processInfo.arguments.contains("-useComposeNavigation") {
+            return MainViewControllerKt.NativeMainViewController(createMenu: { NativeDropdownButton(menu: $0) }) { navigation in
+                UIHostingController(rootView: MetrolistShell(navigation: navigation))
+            }
+        }
+        return MainViewControllerKt.MainViewController()
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}

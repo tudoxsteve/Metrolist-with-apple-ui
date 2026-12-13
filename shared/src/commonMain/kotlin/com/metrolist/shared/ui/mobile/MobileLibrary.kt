@@ -24,7 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -116,10 +115,13 @@ import com.metrolist.shared.ui.components.AddSongSheetContent
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.CollectionFilterBar
 import com.metrolist.shared.ui.components.DownloadPlaylistFilterBar
+import com.metrolist.shared.ui.components.DropdownAction
 import com.metrolist.shared.ui.components.DropdownMenuPopup
 import com.metrolist.shared.ui.components.LibraryItemContainer
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.MusicSelection
+import com.metrolist.shared.ui.components.MusicSymbol
 import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -130,6 +132,7 @@ import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
 import com.metrolist.shared.ui.components.TopPlaylistOrderControls
 import com.metrolist.shared.ui.components.libraryCover
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.components.rememberDownloadPlaylistFilter
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.topPlaylistOrderControlsText
@@ -359,7 +362,10 @@ internal fun MobileLibrary(
                                 modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onMenuClick),
                                 content = content,
                             )
-                            DropdownMenuPopup(expanded = autoMenuExpanded, onDismissRequest = { autoMenuExpanded = false }) {
+                            DropdownMenuPopup(nativeActions = true, expanded = autoMenuExpanded, onDismissRequest = {
+                                autoMenuExpanded =
+                                    false
+                            }) {
                                 val builtin = BuiltinPlaylist.fromId("auto:${hiddenItem.id}")
                                 val menuItemCount = if (builtin == null) 1 else 2
                                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
@@ -367,8 +373,8 @@ internal fun MobileLibrary(
                                         val playlist = builtin.playlist(stringResource(builtin.title))
                                         SpeedDialPinMenuItem(playlist, database, count = menuItemCount) { autoMenuExpanded = false }
                                     }
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.hide_from_library_local)) },
+                                    DropdownAction(
+                                        title = stringResource(Res.string.hide_from_library_local),
                                         shape = groupedMenuItemShapes(menuItemCount - 1, menuItemCount).shape,
                                         onClick = {
                                             HiddenLibraryItems.hide(hiddenItem)
@@ -937,14 +943,29 @@ internal fun MobileSongCollectionScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selection.active) {
                             val occurrenceKey = displayedRows[index].second
-                            Checkbox(checked = selection.isSelected(occurrenceKey), onCheckedChange = { selection.toggle(occurrenceKey) })
+                            if (musicStyle) {
+                                MusicSelection(selection.isSelected(occurrenceKey)) { selection.toggle(occurrenceKey) }
+                            } else {
+                                Checkbox(
+                                    checked = selection.isSelected(occurrenceKey),
+                                    onCheckedChange = { selection.toggle(occurrenceKey) },
+                                )
+                            }
                         } else {
                             IconButton(
                                 modifier = Modifier.navigationPopupSource(),
                                 onClick = { openSongMenu(song) },
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
-                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                if (musicStyle) {
+                                    MusicSymbol(
+                                        "ellipsis",
+                                        stringResource(Res.string.more_options),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                } else {
+                                    Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                                }
                             }
                         }
                     }

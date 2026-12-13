@@ -269,8 +269,8 @@ fun SongListItem(
     val contentColor = colors.content
     val subtitleColor = colors.subtitle
     val linkColor = colors.link
-    val artworkShape = animatedCurrentSongArtworkShape(isCurrent, gridCellShape())
-    val artworkRotation by rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
+    val artworkShape = if (musicStyle) RoundedCornerShape(6.dp) else animatedCurrentSongArtworkShape(isCurrent, gridCellShape())
+    val artworkRotation by rememberCurrentSongArtworkRotation(isCurrent && !musicStyle, isPlaying)
     val numberedArtwork = index != null && !showThumbnail && leadingContent == null
     Row(
         modifier =
@@ -361,7 +361,14 @@ fun SongListItem(
                 text = effectiveSong.title,
                 isExplicit = isDesktop && effectiveSong.isExplicit,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                fontWeight =
+                    if (isCurrent) {
+                        FontWeight.Bold
+                    } else if (musicStyle) {
+                        FontWeight.Normal
+                    } else {
+                        FontWeight.Medium
+                    },
                 color = contentColor,
                 maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
             )
@@ -412,12 +419,22 @@ fun SongListItem(
         if (trailingContent != null) {
             trailingContent()
         } else {
-            IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    MetrolistIcons.Default.MoreVert,
-                    contentDescription = stringResource(Res.string.more_options),
-                    tint = if (isCurrent) contentColor else LocalContentColor.current,
+            if (musicStyle) {
+                MusicIconButton(
+                    "ellipsis",
+                    stringResource(Res.string.more_options),
+                    onShowMenu,
+                    Modifier.navigationPopupSource(),
+                    contentColor,
                 )
+            } else {
+                IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        MetrolistIcons.Default.MoreVert,
+                        contentDescription = stringResource(Res.string.more_options),
+                        tint = if (isCurrent) contentColor else LocalContentColor.current,
+                    )
+                }
             }
         }
     }
@@ -491,11 +508,15 @@ fun YTGridItem(
     val pageArtwork = artwork ?: rememberAlbumArtworkSource(item, onClick)
     val onMenuClick = onShowMenu?.let { show -> { show(item) } } ?: onLongClick
     val subtitleStyle =
-        MaterialTheme.typography.labelSmall.copy(
-            fontSize = if (largeText) 12.sp else 10.sp,
-            lineHeight = if (largeText) 16.sp else 12.sp,
-            fontWeight = FontWeight.Medium,
-        )
+        if (musicStyle) {
+            MaterialTheme.typography.bodySmall
+        } else {
+            MaterialTheme.typography.labelSmall.copy(
+                fontSize = if (largeText) 12.sp else 10.sp,
+                lineHeight = if (largeText) 16.sp else 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
+        }
     val artworkCornerRadius = if (carouselItemDrawInfo == null) uiEnhanced(ThumbnailCornerRadius, 12.dp) else CarouselItemCornerRadius
     val inset = if (carouselItemDrawInfo == null) gridCellInset() else 0.dp
     val artworkSize = (imageSize - inset * 2).coerceAtLeast(0.dp)
@@ -965,12 +986,22 @@ fun YTListItem(
         if (trailingContent != null) {
             trailingContent()
         } else if (onShowMenu != null) {
-            IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    MetrolistIcons.Default.MoreVert,
-                    contentDescription = stringResource(Res.string.more_options),
-                    tint = if (currentSong) contentColor else LocalContentColor.current,
+            if (musicStyle) {
+                MusicIconButton(
+                    "ellipsis",
+                    stringResource(Res.string.more_options),
+                    onShowMenu,
+                    Modifier.navigationPopupSource(),
+                    contentColor,
                 )
+            } else {
+                IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        MetrolistIcons.Default.MoreVert,
+                        contentDescription = stringResource(Res.string.more_options),
+                        tint = if (currentSong) contentColor else LocalContentColor.current,
+                    )
+                }
             }
         }
     }
@@ -1084,7 +1115,7 @@ fun GridCard(
                 cover = cover,
                 localArtwork = localArtwork,
                 iconSize = 56.dp,
-                cornerRadius = uiEnhanced(ThumbnailCornerRadius, 12.dp),
+                cornerRadius = if (musicStyle) 10.dp else uiEnhanced(ThumbnailCornerRadius, 12.dp),
                 shape = artistId?.let { artistArtworkShape(it) } ?: RoundedCornerShape(uiEnhanced(ThumbnailCornerRadius, 12.dp)),
                 iconModifier = iconModifier,
                 overlay = artworkOverlay,
@@ -1108,7 +1139,14 @@ fun GridCard(
         if (subtitle.isNotEmpty()) {
             Text(
                 subtitle,
-                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 12.sp),
+                style =
+                    if (musicStyle) {
+                        MaterialTheme.typography.bodySmall
+                    } else {
+                        MaterialTheme.typography.labelSmall.copy(
+                            lineHeight = 12.sp,
+                        )
+                    },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

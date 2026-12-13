@@ -156,6 +156,13 @@ fun ScrollingAddButton(
         enter = fadeIn(effects) + slideInVertically(spatial) { it / 2 },
         exit = fadeOut(effects) + slideOutVertically(spatial) { it / 2 },
     ) {
+        if (musicStyle) {
+            Box {
+                MusicAction("plus", label, onClick, Modifier.navigationPopupSource())
+                content()
+            }
+            return@AnimatedVisibility
+        }
         Box {
             FloatingActionButton(
                 onClick = onClick,

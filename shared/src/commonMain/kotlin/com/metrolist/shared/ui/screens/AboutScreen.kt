@@ -23,13 +23,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
@@ -88,7 +88,9 @@ import com.metrolist.shared.generated.resources.stands_with_palestine
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.sound.playMetroHonk
 import com.metrolist.shared.ui.utils.toPolygonShape
@@ -191,7 +193,7 @@ fun AboutScreen(
                     title = text.title,
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(
+                            PlatformIcon(
                                 MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(Res.string.back),
                             )
@@ -318,14 +320,18 @@ private fun isShowProfile(contributor: AboutContributor): Boolean =
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun contributorShape(contributor: AboutContributor): Shape =
-    when (contributor.avatarShape) {
-        AboutAvatarShape.COOKIE_4_SIDED -> MaterialShapes.Cookie4Sided.toPolygonShape()
-        AboutAvatarShape.COOKIE_6_SIDED -> MaterialShapes.Cookie6Sided.toPolygonShape()
-        AboutAvatarShape.COOKIE_9_SIDED -> MaterialShapes.Cookie9Sided.toPolygonShape()
-        AboutAvatarShape.BURST -> MaterialShapes.Cookie12Sided.toPolygonShape()
-        AboutAvatarShape.PUFFY_DIAMOND -> MaterialShapes.Cookie4Sided.toPolygonShape()
-        AboutAvatarShape.SUNNY -> MaterialShapes.Cookie9Sided.toPolygonShape()
-        AboutAvatarShape.GEM -> MaterialShapes.Cookie12Sided.toPolygonShape()
+    if (musicStyle) {
+        CircleShape
+    } else {
+        when (contributor.avatarShape) {
+            AboutAvatarShape.COOKIE_4_SIDED -> MaterialShapes.Cookie4Sided.toPolygonShape()
+            AboutAvatarShape.COOKIE_6_SIDED -> MaterialShapes.Cookie6Sided.toPolygonShape()
+            AboutAvatarShape.COOKIE_9_SIDED -> MaterialShapes.Cookie9Sided.toPolygonShape()
+            AboutAvatarShape.BURST -> MaterialShapes.Cookie12Sided.toPolygonShape()
+            AboutAvatarShape.PUFFY_DIAMOND -> MaterialShapes.Cookie4Sided.toPolygonShape()
+            AboutAvatarShape.SUNNY -> MaterialShapes.Cookie9Sided.toPolygonShape()
+            AboutAvatarShape.GEM -> MaterialShapes.Cookie12Sided.toPolygonShape()
+        }
     }
 
 @Composable
@@ -532,7 +538,7 @@ private fun CollaboratorsList(
                                 color = colorScheme.onSurfaceVariant,
                             )
                         }
-                        Icon(
+                        PlatformIcon(
                             imageVector = MetrolistIcons.Outlined.ChevronRight,
                             contentDescription = null,
                             tint = colorScheme.onSurfaceVariant,
