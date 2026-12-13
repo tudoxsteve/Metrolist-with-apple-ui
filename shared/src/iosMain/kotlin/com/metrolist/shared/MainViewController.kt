@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -89,10 +90,18 @@ import com.metrolist.shared.state.closestContentCountry
 import com.metrolist.shared.state.contentCountryCodes
 import com.metrolist.shared.storage.IosAudioDownloadManager
 import com.metrolist.shared.storage.ResizableImageDiskCache
+import com.metrolist.shared.ui.components.LocalDropdownPresenter
 import com.metrolist.shared.ui.crash.CrashLogsScreen
 import com.metrolist.shared.ui.listentogether.listenTogetherPresentationMessages
+import com.metrolist.shared.ui.mobile.IosDropdown
+import com.metrolist.shared.ui.mobile.IosDropdownPresenter
 import com.metrolist.shared.ui.mobile.IosLoginScreen
+import com.metrolist.shared.ui.mobile.IosNavigation
+import com.metrolist.shared.ui.mobile.IosNavigationHost
+import com.metrolist.shared.ui.mobile.LocalMobileNavigationHost
 import com.metrolist.shared.ui.mobile.MobileApp
+import com.metrolist.shared.ui.mobile.MobileRoute
+import com.metrolist.shared.ui.mobile.OverlayTheme
 import com.metrolist.shared.ui.mobile.iosLyricsShareAction
 import com.metrolist.shared.ui.mobile.pickIosPlaylistCover
 import com.metrolist.shared.ui.mobile.rememberVoiceOverEnabled
@@ -109,7 +118,6 @@ import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.IosDensityProvider
 import com.metrolist.shared.ui.theme.MetrolistTheme
 import com.metrolist.shared.ui.theme.parseThemeSeedColor
-import com.metrolist.shared.update.IosUpdateNotice
 import com.metrolist.shared.utils.ArtworkSizingInterceptor
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.formatHistoryMonth
@@ -161,6 +169,7 @@ import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.localeIdentifier
 import platform.Foundation.preferredLanguages
 import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
+import platform.UIKit.UIView
 import platform.UIKit.UIViewController
 import platform.darwin.NSObjectProtocol
 import kotlin.coroutines.resume
@@ -537,12 +546,14 @@ private fun MetrolistIOSContent() {
                 darkTheme = Settings.shared.getCurrentThemeIsDark(),
                 pureBlack = Settings.shared.isPureBlackTheme(),
             ) {
-                IosOnboarding { consent, login, restore ->
-                    if (isCrashReportingAvailable()) Settings.shared.sentryEnabled = consent
-                    Settings.shared.iosOnboardingComplete = true
-                    showOnboarding = false
-                    if (login) handleOpenUrl("metrolist://login")
-                    if (restore) initialSettingsPage = SettingsPageId.BACKUP_RESTORE
+                LocalMobileNavigationHost.current.OverlayTheme(MobileRoute.Home, Settings.shared.getCurrentThemeIsDark()) {
+                    IosOnboarding { consent, login, restore ->
+                        if (isCrashReportingAvailable()) Settings.shared.sentryEnabled = consent
+                        Settings.shared.iosOnboardingComplete = true
+                        showOnboarding = false
+                        if (login) handleOpenUrl("metrolist://login")
+                        if (restore) initialSettingsPage = SettingsPageId.BACKUP_RESTORE
+                    }
                 }
             }
         } else if (showMobileApp) {
@@ -702,7 +713,6 @@ private fun MetrolistIOSContent() {
                     },
                 )
             }
-            IosUpdateNotice()
         }
         IosPageBoundTokenHost()
     }
@@ -725,7 +735,20 @@ private fun iosContentLocaleChoices(): Pair<List<SettingsChoice>, List<SettingsC
     return languages to countries
 }
 
-fun MainViewController(): UIViewController {
+fun MainViewController(): UIViewController = appController(null)
+
+fun NativeMainViewController(
+    createMenu: (IosDropdown) -> UIView,
+    createNavigation: (IosNavigation) -> UIViewController,
+): UIViewController = appController(IosNavigationHost(createNavigation, IosDropdownPresenter(createMenu)))
+
+private fun appController(navigation: IosNavigationHost?): UIViewController {
+    val content: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalMobileNavigationHost provides navigation, LocalDropdownPresenter provides navigation?.menus) {
+            MetrolistIOSApp()
+        }
+    }
+
     if (IosCrashRecovery.hasPendingReport) {
         return ComposeUIViewController {
             val presenter = LocalUIViewController.current
@@ -741,12 +764,12 @@ fun MainViewController(): UIViewController {
                     }, onShare = { IosNativeFiles.shareText(presenter, it) })
                 }
             } else {
-                MetrolistIOSApp()
+                content()
             }
         }
     }
     configureIosImageLoader()
-    return ComposeUIViewController { MetrolistIOSApp() }
+    return ComposeUIViewController { content() }
 }
 
 private var imageMemoryWarningObserver: NSObjectProtocol? = null

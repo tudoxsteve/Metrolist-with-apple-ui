@@ -34,14 +34,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -109,11 +107,13 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.DropdownAction
 import com.metrolist.shared.ui.components.DropdownMenuPopup
 import com.metrolist.shared.ui.components.EpisodePlayedIndicator
 import com.metrolist.shared.ui.components.ExpandableSearchBar
 import com.metrolist.shared.ui.components.ExpandableText
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.SongThumbnailPlayingIndicator
 import com.metrolist.shared.ui.components.episodeProgressFraction
 import com.metrolist.shared.ui.components.images.AsyncImage
@@ -234,7 +234,7 @@ fun PodcastContent(
                             modifier = Modifier.focusProperties { if (isTv && !(isLoading && page == null)) down = contentFocusRequester },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                         }
                     }
                 },
@@ -436,7 +436,7 @@ private fun PodcastHeader(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Button(onClick = onPlay, enabled = page.episodes.any { !it.isUnavailable }, shapes = ButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Rounded.PlayArrow, null, Modifier.size(18.dp))
+                PlatformIcon(MetrolistIcons.Rounded.PlayArrow, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(Res.string.play_latest))
             }
@@ -468,14 +468,14 @@ private fun PodcastHeader(
                 modifier = Modifier.size(36.dp),
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(MetrolistIcons.Default.Search, stringResource(Res.string.search_episodes))
+                PlatformIcon(MetrolistIcons.Default.Search, stringResource(Res.string.search_episodes))
             }
             FilledTonalIconButton(
                 onClick = onMenuClick,
                 modifier = Modifier.size(36.dp).navigationPopupSource(),
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.podcast_actions))
+                PlatformIcon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.podcast_actions))
             }
         }
     }
@@ -602,7 +602,7 @@ private fun EpisodeRow(
                         modifier = Modifier.size(36.dp).navigationPopupSource(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.episode_actions), Modifier.size(20.dp))
+                        PlatformIcon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.episode_actions), Modifier.size(20.dp))
                     }
                     val menuContent: @Composable ColumnScope.() -> Unit = {
                         val menuItemCount = if (onDownload == null) 4 else 5
@@ -641,7 +641,12 @@ private fun EpisodeRow(
                     if (isDesktop) {
                         CursorDropdownMenu(showMenu, menuAnchor.offset, { showMenu = false }, content = menuContent)
                     } else {
-                        DropdownMenuPopup(expanded = showMenu, onDismissRequest = { showMenu = false }, content = menuContent)
+                        DropdownMenuPopup(
+                            nativeActions = true,
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            content = menuContent,
+                        )
                     }
                 }
             }
@@ -708,7 +713,7 @@ private fun EpisodeDetailsBody(
                 modifier = Modifier.size(56.dp),
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(MetrolistIcons.Rounded.PlayArrow, stringResource(Res.string.play), Modifier.size(32.dp))
+                PlatformIcon(MetrolistIcons.Rounded.PlayArrow, stringResource(Res.string.play), Modifier.size(32.dp))
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -790,5 +795,5 @@ private fun EpisodeAction(
     shape: Shape = MenuDefaults.middleItemShape,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(text = { Text(text) }, onClick = onClick, enabled = enabled, shape = shape)
+    DropdownAction(title = text, onClick = onClick, enabled = enabled, shape = shape)
 }

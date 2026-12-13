@@ -34,6 +34,16 @@ fun ContainedLoadingIndicator(
     indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
     label: String = stringResource(Res.string.loading),
 ) {
+    val loading = LocalMusicLoading.current
+    if (loading != null) {
+        loading(
+            modifier.semantics {
+                contentDescription = label
+                liveRegion = LiveRegionMode.Polite
+            },
+        )
+        return
+    }
     MaterialContainedLoadingIndicator(
         modifier =
             modifier.semantics {

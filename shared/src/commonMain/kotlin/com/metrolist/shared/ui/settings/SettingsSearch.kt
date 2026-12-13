@@ -76,10 +76,14 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.LocalMusicControls
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
+import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.utils.containsNormalized
 import com.metrolist.shared.utils.normalizeForSearch
 import com.metrolist.shared.utils.normalizeForSearchWithSourceRanges
@@ -91,6 +95,10 @@ internal fun SettingsSearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    LocalMusicControls.current?.let {
+        it.Search(query, stringResource(Res.string.settings_search_placeholder), onQueryChange, {}, modifier)
+        return
+    }
     val textFieldState = rememberTextFieldState(initialText = query)
     val latestValue by rememberUpdatedState(query)
     val latestOnValueChange by rememberUpdatedState(onQueryChange)
@@ -126,7 +134,7 @@ internal fun SettingsSearchField(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(MetrolistIcons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            PlatformIcon(MetrolistIcons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
                     Text(
@@ -166,7 +174,7 @@ internal fun SettingsSearchField(
             }
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close), modifier = Modifier.size(20.dp))
+                    PlatformIcon(MetrolistIcons.Default.Close, stringResource(Res.string.close), modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -195,7 +203,12 @@ internal fun SettingsSearchResults(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(MetrolistIcons.Outlined.Search, null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            PlatformIcon(
+                MetrolistIcons.Outlined.Search,
+                null,
+                modifier = Modifier.size(36.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(stringResource(Res.string.settings_search_no_results), style = MaterialTheme.typography.titleMedium)
             Text(
                 stringResource(Res.string.settings_search_no_results_desc, query),
@@ -251,20 +264,29 @@ internal fun SearchResultRow(
     Surface(
         onClick = { onResultSelected(result.page.id, result.item?.id) },
         modifier = Modifier.fillMaxWidth(),
-        shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
+        shape = if (musicStyle) segmentedGroupShape(first, last, false) else connectedShape(first, last, outer = 20.dp, inner = 5.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier =
+                Modifier
+                    .heightIn(
+                        min = if (musicStyle) 50.dp else 72.dp,
+                    ).preferenceSeparator(last, 60.dp)
+                    .padding(horizontal = 16.dp, vertical = if (musicStyle) 10.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = result.page.icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
+                if (musicStyle) {
+                    PreferenceIcon(result.page.icon)
+                } else {
+                    Icon(
+                        imageVector = result.page.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -287,15 +309,18 @@ internal fun SearchResultRow(
                     )
                 }
             }
-            Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            PlatformIcon(MetrolistIcons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
+@Composable
 private fun highlightSearchMatches(
     text: String,
     query: String,
 ): AnnotatedString {
+    val ios = musicStyle
+    val accent = MaterialTheme.colorScheme.primary
     val match = query.normalizeForSearch().trim()
     if (match.isEmpty()) return AnnotatedString(text)
     val normalized = text.normalizeForSearchWithSourceRanges()
@@ -313,8 +338,8 @@ private fun highlightSearchMatches(
                 append(text.substring(currentIndex, origStart))
                 withStyle(
                     SpanStyle(
-                        color = Color(0xFF211A00),
-                        background = Color(0xFFFFD54F),
+                        color = if (ios) accent else Color(0xFF211A00),
+                        background = if (ios) Color.Transparent else Color(0xFFFFD54F),
                         fontWeight = FontWeight.SemiBold,
                     ),
                 ) {
@@ -333,10 +358,11 @@ internal fun rememberSettingsSearchResults(
     registry: SettingsUiRegistry,
     query: String,
 ): List<SettingsSearchResult> {
-    val normalized = query.normalizeForSearch().trim()
+    val normalized = remember(query) { query.normalizeForSearch().trim() }
+    val foldedLabels = if (musicStyle) remember(registry) { mutableMapOf<String, String>() } else null
     val listenTogetherEnabled = Settings.shared.listenTogetherEnabled
-    return remember(registry, normalized, listenTogetherEnabled) {
-        settingsSearchResults(registry, normalized, listenTogetherEnabled)
+    return remember(registry, normalized, listenTogetherEnabled, foldedLabels) {
+        settingsSearchResults(registry, normalized, listenTogetherEnabled, foldedLabels)
     }
 }
 
@@ -344,8 +370,16 @@ internal fun settingsSearchResults(
     registry: SettingsUiRegistry,
     normalized: String,
     listenTogetherEnabled: Boolean,
+    foldedLabels: MutableMap<String, String>? = null,
 ): List<SettingsSearchResult> {
     val foldedQuery = normalized.normalizeForSearch().trim()
+
+    fun String.matchesQuery(): Boolean =
+        if (foldedLabels == null) {
+            containsNormalized(foldedQuery)
+        } else {
+            foldedLabels.getOrPut(this) { normalizeForSearch() }.contains(foldedQuery)
+        }
     return if (foldedQuery.isEmpty()) {
         emptyList()
     } else {
@@ -353,9 +387,9 @@ internal fun settingsSearchResults(
             .filter { it.id != SettingsPageId.LISTEN_TOGETHER || listenTogetherEnabled }
             .flatMap { page ->
                 buildList {
-                    val matchingTerm = page.searchTerms.firstOrNull { it.containsNormalized(foldedQuery) }
-                    if (page.title.containsNormalized(foldedQuery) ||
-                        page.subtitle.orEmpty().containsNormalized(foldedQuery) ||
+                    val matchingTerm = page.searchTerms.firstOrNull { it.matchesQuery() }
+                    if (page.title.matchesQuery() ||
+                        page.subtitle.orEmpty().matchesQuery() ||
                         matchingTerm != null
                     ) {
                         add(SettingsSearchResult(page, null, matchingTerm))
@@ -371,12 +405,12 @@ internal fun settingsSearchResults(
                                 ) {
                                     return@forEach
                                 }
-                                val titleMatches = item.title.containsNormalized(foldedQuery)
-                                val descriptionMatches = item.description.orEmpty().containsNormalized(foldedQuery)
-                                val groupMatches = group.title.containsNormalized(foldedQuery)
+                                val titleMatches = item.title.matchesQuery()
+                                val descriptionMatches = item.description.orEmpty().matchesQuery()
+                                val groupMatches = group.title.matchesQuery()
                                 val matchingValue =
-                                    (item.choices.map { it.label } + listOfNotNull(item.valueLabel))
-                                        .firstOrNull { it.containsNormalized(foldedQuery) }
+                                    item.choices.firstOrNull { it.label.matchesQuery() }?.label
+                                        ?: item.valueLabel?.takeIf { it.matchesQuery() }
                                 if (titleMatches || descriptionMatches || groupMatches || matchingValue != null) {
                                     val context =
                                         when {

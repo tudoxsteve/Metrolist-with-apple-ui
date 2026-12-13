@@ -115,6 +115,7 @@ import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
@@ -226,9 +227,10 @@ fun HomeContent(
     shelfCache: HomeShelfCache? = null,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
 ) {
+    val music = musicStyle
     val activeSongId =
-        remember(currentSongId) {
-            derivedStateOf { currentSongId.value.takeUnless { Settings.shared.uiEnhancements } }
+        remember(currentSongId, music) {
+            derivedStateOf { currentSongId.value.takeUnless { !music && Settings.shared.uiEnhancements } }
         }
     val localShelfCache = remember { HomeShelfCache() }
     val scrollConnection = rememberHomePagination(uiState, listState, onLoadMore)
@@ -808,6 +810,28 @@ private fun HomeCarouselShelf(
     isItemEnabled: (YTItem) -> Boolean,
     isWide: Boolean = false,
 ) {
+    if (musicStyle) {
+        val width = if (isWide) 198.dp else 164.dp
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(shelf.items.size) { index ->
+                CarouselItem(
+                    shelf.items[index],
+                    width,
+                    width,
+                    isWide,
+                    isItemEnabled,
+                    onItemClick,
+                    onItemLongClick,
+                    onArtistClick,
+                    onAlbumClick,
+                    onPlayAlbum,
+                    currentSongId,
+                    isPlaying,
+                )
+            }
+        }
+        return
+    }
     val imageSize = CarouselItemSize
     val state = rememberCarouselState { shelf.items.size }
     DesktopHorizontalScrollControls(state) {
@@ -1048,7 +1072,14 @@ private fun HomeSpeedDialShelf(
             surpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
             modifier = if (isLandscape) Modifier else Modifier.padding(horizontal = horizontalPadding),
             contentPadding = if (isLandscape) PaddingValues(horizontal = horizontalPadding) else PaddingValues(0.dp),
-            landscapeMaxItemSize = if (isWide) 170.dp else 136.dp,
+            landscapeMaxItemSize =
+                if (musicStyle) {
+                    166.dp
+                } else if (isWide) {
+                    170.dp
+                } else {
+                    136.dp
+                },
             gridState = gridState,
         )
     }

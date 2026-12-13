@@ -155,7 +155,7 @@ internal fun MobileItemMenu(
                             .verticalScroll(rememberScrollState())
                             .padding(bottom = 16.dp),
                 ) {
-                    MediaMenuSheetContent(
+                    SongMenuContent(
                         songMediaMenuModel(
                             song = song,
                             deleteUploadAction = deleteUploadAction,

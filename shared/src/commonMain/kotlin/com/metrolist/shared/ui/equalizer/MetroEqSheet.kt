@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +30,7 @@ import com.metrolist.shared.generated.resources.equalizer
 import com.metrolist.shared.generated.resources.playback_speed
 import com.metrolist.shared.generated.resources.tempo_and_pitch
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PlayerMenuActionGroup
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -66,7 +66,7 @@ fun MetroEqSheet(
                 ) {
                     if (tempoPitch) {
                         IconButton(onClick = { showTempoPitch = false }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                         }
                     }
                     Text(
@@ -81,7 +81,7 @@ fun MetroEqSheet(
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
+                        PlatformIcon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
                     }
                 }
                 if (tempoPitch) {

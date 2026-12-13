@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.metrolist.shared.ui.components.musicStyle
 
 @Composable
 internal fun ImageLoadingPlaceholder(
@@ -27,7 +28,7 @@ internal fun ImageLoadingPlaceholder(
     animated: Boolean = true,
 ) {
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
-    if (!animated) {
+    if (!animated || musicStyle) {
         Box(modifier = modifier.clearAndSetSemantics { }.background(base))
         return
     }

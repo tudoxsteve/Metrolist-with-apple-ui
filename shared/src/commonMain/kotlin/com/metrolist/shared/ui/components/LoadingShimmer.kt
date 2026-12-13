@@ -27,6 +27,7 @@ private const val ENTRANCE_STAGGER_MS = 70L
 
 @Composable
 fun Modifier.loadingShimmer(): Modifier {
+    if (musicStyle) return this
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val animate = lifecycleState == Lifecycle.State.RESUMED && LocalRootContentActive.current && !LocalContentObscured.current
     return if (animate) shimmer() else this
@@ -34,6 +35,8 @@ fun Modifier.loadingShimmer(): Modifier {
 
 @Composable
 fun Modifier.expressiveEntrance(index: Int = 0): Modifier {
+    // The SwiftUI host already animates presentation. Avoid delaying each row a second time.
+    if (musicStyle) return this
     val progress = remember { Animatable(0f) }
     val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     LaunchedEffect(Unit) {

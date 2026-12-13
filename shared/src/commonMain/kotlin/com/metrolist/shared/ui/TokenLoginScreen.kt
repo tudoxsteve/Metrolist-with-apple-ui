@@ -26,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
@@ -86,6 +85,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalInnerTube
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -432,7 +432,7 @@ fun TokenLoginScreen(
                 title = { Text(stringResource(Res.string.token_login_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, enabled = !isSaving, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                        PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                     }
                 },
             )
@@ -455,7 +455,7 @@ fun TokenLoginScreen(
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Icon(MetrolistIcons.Outlined.Warning, null)
+                            PlatformIcon(MetrolistIcons.Outlined.Warning, null)
                             Column {
                                 Text(
                                     stringResource(Res.string.token_login_sensitive_warning_title),
@@ -483,7 +483,7 @@ fun TokenLoginScreen(
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(MetrolistIcons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    PlatformIcon(MetrolistIcons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         stringResource(Res.string.token_adv_login_description),
                         style = MaterialTheme.typography.bodySmall,

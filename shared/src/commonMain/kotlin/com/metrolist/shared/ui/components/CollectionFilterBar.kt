@@ -171,7 +171,7 @@ fun CollectionFilterBar(
         }
         val effectiveSort = resolveCollectionFilterSort(sort, text.sortLabels.keys)
         val controlsRowModifier =
-            if (canReorder) {
+            if (canReorder || musicStyle) {
                 Modifier.fillMaxWidth()
             } else {
                 Modifier
@@ -186,93 +186,102 @@ fun CollectionFilterBar(
         ) {
             Box(
                 Modifier
-                    .then(if (canReorder) Modifier.weight(1f) else Modifier)
+                    .then(if (canReorder || musicStyle) Modifier.weight(1f) else Modifier)
                     .trackPressPosition { sortMenuOffset = it.round() },
             ) {
-                SplitButtonLayout(
-                    leadingButton = {
-                        SplitButtonDefaults.TonalLeadingButton(
-                            onClick = { sortExpanded = true },
-                            enabled = !reorderMode,
-                            modifier =
-                                Modifier
-                                    .tvFocusHighlight(
-                                        RoundedCornerShape(
-                                            topStart = 24.dp,
-                                            bottomStart = 24.dp,
-                                            topEnd = 4.dp,
-                                            bottomEnd = 4.dp,
-                                        ),
-                                    ).menuAnchorSemantics(sortExpanded)
-                                    .semantics { contentDescription = text.sortOptions },
-                        ) {
-                            Text(
-                                text = effectiveSort?.let { text.sortLabels[it] }.orEmpty(),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                    trailingButton = {
-                        SplitButtonDefaults.TrailingButton(
-                            colors = ButtonDefaults.filledTonalButtonColors(),
-                            elevation = ButtonDefaults.filledTonalButtonElevation(),
-                            onClick = {
-                                onSortDirectionChange(
-                                    if (sortDirection ==
-                                        SortDirection.ASCENDING
-                                    ) {
-                                        SortDirection.DESCENDING
-                                    } else {
-                                        SortDirection.ASCENDING
-                                    },
+                if (musicStyle) {
+                    MusicSort(
+                        effectiveSort?.let { text.sortLabels[it] }.orEmpty(),
+                        { sortExpanded = true },
+                        Modifier.menuAnchorSemantics(sortExpanded),
+                        enabled = !reorderMode,
+                    )
+                } else {
+                    SplitButtonLayout(
+                        leadingButton = {
+                            SplitButtonDefaults.TonalLeadingButton(
+                                onClick = { sortExpanded = true },
+                                enabled = !reorderMode,
+                                modifier =
+                                    Modifier
+                                        .tvFocusHighlight(
+                                            RoundedCornerShape(
+                                                topStart = 24.dp,
+                                                bottomStart = 24.dp,
+                                                topEnd = 4.dp,
+                                                bottomEnd = 4.dp,
+                                            ),
+                                        ).menuAnchorSemantics(sortExpanded)
+                                        .semantics { contentDescription = text.sortOptions },
+                            ) {
+                                Text(
+                                    text = effectiveSort?.let { text.sortLabels[it] }.orEmpty(),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                            },
-                            enabled = !reorderMode && effectiveSort?.allowsReordering() != true,
-                            modifier =
-                                Modifier
-                                    .tvFocusHighlight(
-                                        RoundedCornerShape(
-                                            topStart = 4.dp,
-                                            bottomStart = 4.dp,
-                                            topEnd = 24.dp,
-                                            bottomEnd = 24.dp,
-                                        ),
-                                    ).clip(
-                                        RoundedCornerShape(
-                                            topStart = 4.dp,
-                                            bottomStart = 4.dp,
-                                            topEnd = 24.dp,
-                                            bottomEnd = 24.dp,
-                                        ),
-                                    ),
-                            shapes = SplitButtonDefaults.trailingButtonShapesFor(SplitButtonDefaults.SmallContainerHeight),
-                        ) {
-                            val rotation by animateFloatAsState(
-                                targetValue = if (sortDirection == SortDirection.ASCENDING) 180f else 0f,
-                                label = "Collection sort arrow",
-                            )
-                            Icon(
-                                imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
-                                contentDescription =
-                                    stringResource(
+                            }
+                        },
+                        trailingButton = {
+                            SplitButtonDefaults.TrailingButton(
+                                colors = ButtonDefaults.filledTonalButtonColors(),
+                                elevation = ButtonDefaults.filledTonalButtonElevation(),
+                                onClick = {
+                                    onSortDirectionChange(
                                         if (sortDirection ==
                                             SortDirection.ASCENDING
                                         ) {
-                                            Res.string.playlist_direction_descending
+                                            SortDirection.DESCENDING
                                         } else {
-                                            Res.string.playlist_direction_ascending
+                                            SortDirection.ASCENDING
                                         },
-                                    ),
+                                    )
+                                },
+                                enabled = !reorderMode && effectiveSort?.allowsReordering() != true,
                                 modifier =
                                     Modifier
-                                        .size(SplitButtonDefaults.TrailingIconSize)
-                                        .graphicsLayer { rotationZ = rotation },
-                            )
-                        }
-                    },
-                )
+                                        .tvFocusHighlight(
+                                            RoundedCornerShape(
+                                                topStart = 4.dp,
+                                                bottomStart = 4.dp,
+                                                topEnd = 24.dp,
+                                                bottomEnd = 24.dp,
+                                            ),
+                                        ).clip(
+                                            RoundedCornerShape(
+                                                topStart = 4.dp,
+                                                bottomStart = 4.dp,
+                                                topEnd = 24.dp,
+                                                bottomEnd = 24.dp,
+                                            ),
+                                        ),
+                                shapes = SplitButtonDefaults.trailingButtonShapesFor(SplitButtonDefaults.SmallContainerHeight),
+                            ) {
+                                val rotation by animateFloatAsState(
+                                    targetValue = if (sortDirection == SortDirection.ASCENDING) 180f else 0f,
+                                    label = "Collection sort arrow",
+                                )
+                                Icon(
+                                    imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
+                                    contentDescription =
+                                        stringResource(
+                                            if (sortDirection ==
+                                                SortDirection.ASCENDING
+                                            ) {
+                                                Res.string.playlist_direction_descending
+                                            } else {
+                                                Res.string.playlist_direction_ascending
+                                            },
+                                        ),
+                                    modifier =
+                                        Modifier
+                                            .size(SplitButtonDefaults.TrailingIconSize)
+                                            .graphicsLayer { rotationZ = rotation },
+                                )
+                            }
+                        },
+                    )
+                }
                 ExpressiveSelectionMenu(
                     expanded = sortExpanded,
                     onDismissRequest = { sortExpanded = false },
@@ -283,7 +292,22 @@ fun CollectionFilterBar(
                     onOptionSelected = { option -> onSortChange(option) },
                 )
             }
-            if (canReorder) {
+            if (musicStyle && !reorderMode && effectiveSort?.allowsReordering() != true) {
+                MusicSortDirection(
+                    sortDirection,
+                    stringResource(Res.string.playlist_direction_ascending),
+                    stringResource(Res.string.playlist_direction_descending),
+                    onSortDirectionChange,
+                )
+            }
+            if (canReorder && musicStyle) {
+                MusicIconButton(
+                    if (reorderMode) "lock" else "line.3.horizontal",
+                    if (reorderMode) text.lock else text.reorder,
+                    { onReorderModeChange(!reorderMode) },
+                    enabled = reorderMode || effectiveSort?.allowsReordering() == true,
+                )
+            } else if (canReorder) {
                 FilledTonalButton(
                     onClick = { onReorderModeChange(!reorderMode) },
                     enabled = reorderMode || effectiveSort?.allowsReordering() == true,

@@ -32,12 +32,10 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
@@ -157,10 +155,12 @@ import com.metrolist.shared.generated.resources.wizard_multiple_variants
 import com.metrolist.shared.generated.resources.wizard_no_models
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.DropdownAction
 import com.metrolist.shared.ui.components.DropdownMenu
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.LocalVisualWorkActive
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -321,7 +321,7 @@ private fun ProfilesPage(
                     var selectingProfile by remember { mutableStateOf(false) }
                     ListItem(
                         modifier = Modifier.clip(MaterialTheme.shapes.large).clickable { selectingProfile = true },
-                        trailingContent = { Icon(MetrolistIcons.Outlined.ChevronRight, contentDescription = null) },
+                        trailingContent = { PlatformIcon(MetrolistIcons.Outlined.ChevronRight, contentDescription = null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     ) {
                         Text(
@@ -331,7 +331,7 @@ private fun ProfilesPage(
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
-                    DropdownMenu(expanded = selectingProfile, onDismissRequest = { selectingProfile = false }) {
+                    DropdownMenu(nativeActions = true, expanded = selectingProfile, onDismissRequest = { selectingProfile = false }) {
                         Text(
                             stringResource(Res.string.metroeq_presets),
                             modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
@@ -340,8 +340,8 @@ private fun ProfilesPage(
                         )
                         EqualizerPreset.entries.forEach { choice ->
                             val title = presetName(choice)
-                            DropdownMenuItem(
-                                text = { Text(title) },
+                            DropdownAction(
+                                title = title,
                                 onClick = {
                                     selectingProfile = false
                                     changeProfile { EqualizerProfiles.activatePreset(choice, title) }
@@ -357,8 +357,8 @@ private fun ProfilesPage(
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             profiles.forEach { profile ->
-                                DropdownMenuItem(
-                                    text = { Text(profile.name) },
+                                DropdownAction(
+                                    title = profile.name,
                                     onClick = {
                                         selectingProfile = false
                                         changeProfile { EqualizerProfiles.setActive(profile.id) }
@@ -370,7 +370,7 @@ private fun ProfilesPage(
                 }
                 if (savedProfile) {
                     IconButton(onClick = { confirmingProfileDelete = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
+                        PlatformIcon(
                             MetrolistIcons.Outlined.Delete,
                             contentDescription = stringResource(Res.string.delete),
                             tint = MaterialTheme.colorScheme.error,
@@ -444,26 +444,26 @@ private fun ProfilesPage(
                         onClick = { actionsExpanded = true },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.more_options))
+                        PlatformIcon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.more_options))
                     }
-                    DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.metroeq_save_as)) },
+                    DropdownMenu(nativeActions = true, expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
+                        DropdownAction(
+                            title = stringResource(Res.string.metroeq_save_as),
                             onClick = {
                                 actionsExpanded = false
                                 requestSave(true)
                             },
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.equalizer_create_custom)) },
+                        DropdownAction(
+                            title = stringResource(Res.string.equalizer_create_custom),
                             onClick = {
                                 actionsExpanded = false
                                 changeProfile { EqualizerProfiles.createCustom(customProfileName) }
                             },
                         )
                         if (activeProfile != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.reset)) },
+                            DropdownAction(
+                                title = stringResource(Res.string.reset),
                                 onClick = {
                                     actionsExpanded = false
                                     EqualizerProfiles.resetAllBands()
@@ -471,8 +471,8 @@ private fun ProfilesPage(
                             )
                         }
                         onSearchAutoEq?.let { search ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.eq_wizard)) },
+                            DropdownAction(
+                                title = stringResource(Res.string.eq_wizard),
                                 onClick = {
                                     actionsExpanded = false
                                     changeProfile { search() }
@@ -480,8 +480,8 @@ private fun ProfilesPage(
                             )
                         }
                         onImportFile?.let { import ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.import_from_file)) },
+                            DropdownAction(
+                                title = stringResource(Res.string.import_from_file),
                                 onClick = {
                                     actionsExpanded = false
                                     changeProfile { import() }
@@ -489,8 +489,8 @@ private fun ProfilesPage(
                             )
                         }
                         if (activeProfile != null && savedProfile) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.rename)) },
+                            DropdownAction(
+                                title = stringResource(Res.string.rename),
                                 onClick = {
                                     actionsExpanded = false
                                     saveAs = false
@@ -929,7 +929,7 @@ private fun EqualizerGraph(
                     var choosingBand by remember { mutableStateOf(false) }
                     ListItem(
                         modifier = Modifier.clip(MaterialTheme.shapes.medium).clickable { choosingBand = true },
-                        trailingContent = { Icon(MetrolistIcons.Outlined.ChevronRight, contentDescription = null) },
+                        trailingContent = { PlatformIcon(MetrolistIcons.Outlined.ChevronRight, contentDescription = null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     ) {
                         Text(
@@ -937,19 +937,16 @@ private fun EqualizerGraph(
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
-                    DropdownMenu(expanded = choosingBand, onDismissRequest = { choosingBand = false }) {
+                    DropdownMenu(nativeActions = true, expanded = choosingBand, onDismissRequest = { choosingBand = false }) {
                         profile.bandsByFrequency.forEach { (index, item) ->
                             if (editableBand(index)) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            stringResource(
-                                                Res.string.equalizer_band_gain,
-                                                item.frequency.toInt().toString(),
-                                                item.gain.toString(),
-                                            ),
-                                        )
-                                    },
+                                DropdownAction(
+                                    title =
+                                        stringResource(
+                                            Res.string.equalizer_band_gain,
+                                            item.frequency.toInt().toString(),
+                                            item.gain.toString(),
+                                        ),
                                     onClick = {
                                         selectedBand = index
                                         choosingBand = false
@@ -1184,14 +1181,14 @@ private fun AutoEqPage(
                 lineLimits = TextFieldLineLimits.SingleLine,
                 enabled = models != null,
                 placeholder = { Text(stringResource(Res.string.search)) },
-                leadingIcon = { Icon(MetrolistIcons.Outlined.Search, contentDescription = null) },
+                leadingIcon = { PlatformIcon(MetrolistIcons.Outlined.Search, contentDescription = null) },
                 trailingIcon =
                     if (query.text.isEmpty()) {
                         null
                     } else {
                         {
                             IconButton(onClick = { query.setTextAndPlaceCursorAtEnd("") }, shapes = IconButtonDefaults.shapes()) {
-                                Icon(MetrolistIcons.Outlined.Close, contentDescription = stringResource(Res.string.close))
+                                PlatformIcon(MetrolistIcons.Outlined.Close, contentDescription = stringResource(Res.string.close))
                             }
                         }
                     },
@@ -1290,7 +1287,7 @@ private fun AutoEqRow(
                 }
 
                 showChevron -> {
-                    { Icon(MetrolistIcons.Outlined.ChevronRight, contentDescription = null) }
+                    { PlatformIcon(MetrolistIcons.Outlined.ChevronRight, contentDescription = null) }
                 }
 
                 else -> {
@@ -1344,7 +1341,7 @@ private fun DialogHeader(
     ) {
         onBack?.let {
             IconButton(onClick = it, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
             }
         }
         Column(Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else 4.dp)) {
@@ -1354,7 +1351,7 @@ private fun DialogHeader(
             }
         }
         IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
-            Icon(MetrolistIcons.Outlined.Close, contentDescription = stringResource(Res.string.close))
+            PlatformIcon(MetrolistIcons.Outlined.Close, contentDescription = stringResource(Res.string.close))
         }
     }
 }

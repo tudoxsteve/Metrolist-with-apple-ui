@@ -1,6 +1,8 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,15 +13,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -106,6 +113,10 @@ private fun ShelfChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    if (musicStyle) {
+        ExpressiveFilterChip(selected, onClick, { Text(text) })
+        return
+    }
     val containerHeight = ButtonDefaults.ExtraSmallContainerHeight
     val chipDescription = stringResource(Res.string.chip_content_description, text)
     ExpressiveFilterChip(
@@ -140,6 +151,25 @@ fun ExpressiveFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    if (musicStyle) {
+        val colors = MaterialTheme.colorScheme
+        Row(
+            modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (selected) colors.primary else colors.surfaceContainer)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { this.selected = selected }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val color = if (selected) colors.onPrimary else colors.onSurface
+            CompositionLocalProvider(LocalContentColor provides if (enabled) color else colors.onSurfaceVariant) {
+                ProvideTextStyle(MaterialTheme.typography.titleSmall, label)
+            }
+        }
+        return
+    }
     ToggleButton(
         checked = selected,
         onCheckedChange = { onClick() },

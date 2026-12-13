@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.DropdownMenuPopup
+import com.metrolist.shared.ui.components.DropdownOption
+import com.metrolist.shared.ui.components.LocalDropdownPresenter
 import com.metrolist.shared.ui.components.Scrollbar
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -54,6 +56,24 @@ fun <T> BoxScope.ExpressiveSelectionMenu(
     optionSupportingText: (@Composable (T) -> String?)? = null,
     optionEnabled: (T) -> Boolean = { true },
 ) {
+    val presenter = LocalDropdownPresenter.current
+    if (presenter != null) {
+        if (expanded) {
+            val entries =
+                options.map { option ->
+                    DropdownOption(
+                        optionLabel(option),
+                        optionSupportingText?.invoke(option),
+                        optionEnabled(option),
+                        option == selectedOption,
+                    ) {
+                        onOptionSelected(option)
+                    }
+                }
+            presenter.Present(entries, onDismissRequest)
+        }
+        return
+    }
     val haptic = rememberMetrolistHaptics()
     Box(
         Modifier.matchParentSize().layout { measurable, constraints ->

@@ -5,14 +5,11 @@ package com.metrolist.shared.ui.menu
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +21,10 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.model.BuiltinPlaylist
 import com.metrolist.shared.model.PlaylistItem
+import com.metrolist.shared.ui.components.DropdownAction
 import com.metrolist.shared.ui.components.DropdownMenuPopup
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.localizedBuiltinPlaylist
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -42,10 +41,10 @@ fun SpeedDialPinMenuItem(
 ) {
     val pin = rememberSpeedDialToggle(playlist, database)
     val action = pinAction(pin.isPinned, onDismiss, pin.toggle) ?: return
-    DropdownMenuItem(
-        text = { Text(action.title) },
+    DropdownAction(
+        title = action.title,
         shape = groupedMenuItemShapes(0, count).shape,
-        leadingIcon = { Icon(action.icon, null) },
+        leadingIcon = { PlatformIcon(action.icon, null) },
         onClick = action.onClick,
     )
 }
@@ -63,9 +62,9 @@ fun BuiltinPlaylistMenuButton(
             onClick = { expanded = true },
             shapes = IconButtonDefaults.shapes(),
         ) {
-            Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+            PlatformIcon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
         }
-        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenuPopup(nativeActions = true, expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                 SpeedDialPinMenuItem(playlist, database) { expanded = false }
             }

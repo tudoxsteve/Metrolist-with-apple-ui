@@ -7,10 +7,14 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +35,11 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import com.metrolist.shared.ui.components.LocalMusicReduceMotion
+import com.metrolist.shared.ui.components.musicStyle
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalNavSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
@@ -51,12 +59,18 @@ val LocalNavVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?>
 class NavigationMotion internal constructor(
     private val scheme: MotionScheme,
     val enabled: Boolean = true,
+    private val slideDirection: Int = 0,
 ) {
     internal val effectsSpec = scheme.fastEffectsSpec<Float>()
     internal val spatialSpec = scheme.fastSpatialSpec<Float>()
 
     val popupEnter: EnterTransition
-        get() = if (enabled) fadeIn(effectsSpec) + scaleIn(spatialSpec, initialScale = 0.8f) else EnterTransition.None
+        get() =
+            when {
+                !enabled -> EnterTransition.None
+                slideDirection != 0 -> fadeIn(tween(140))
+                else -> fadeIn(effectsSpec) + scaleIn(spatialSpec, initialScale = 0.8f)
+            }
     val popupExit: ExitTransition
         get() = if (enabled) fadeOut(effectsSpec) else ExitTransition.None
 
@@ -65,7 +79,12 @@ class NavigationMotion internal constructor(
         isPop: Boolean = false,
         origin: TransformOrigin = TransformOrigin.Center,
     ): ContentTransform =
-        if (enabled) {
+        if (enabled && slideDirection != 0) {
+            val direction = if (isPop) -slideDirection else slideDirection
+            val enter = slideInHorizontally(tween(260, easing = LinearOutSlowInEasing)) { direction * it / if (isPop) 4 else 1 }
+            val exit = slideOutHorizontally(tween(260, easing = LinearOutSlowInEasing)) { -direction * it / if (isPop) 1 else 4 }
+            (enter + fadeIn(tween(160))) togetherWith (exit + fadeOut(tween(180)))
+        } else if (enabled) {
             val spatial =
                 if (pattern ==
                     NavigationPattern.Expressive
@@ -93,7 +112,14 @@ class NavigationMotion internal constructor(
 fun rememberNavigationMotion(): NavigationMotion {
     val scheme = MaterialTheme.motionScheme
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-    return remember(scheme, scale) { NavigationMotion(scheme, scale > 0f) }
+    val direction =
+        when {
+            !musicStyle -> 0
+            LocalLayoutDirection.current == LayoutDirection.Rtl -> -1
+            else -> 1
+        }
+    val enabled = scale > 0f && !LocalMusicReduceMotion.current
+    return remember(scheme, enabled, direction) { NavigationMotion(scheme, enabled, direction) }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)

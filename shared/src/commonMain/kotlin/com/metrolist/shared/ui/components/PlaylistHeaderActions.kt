@@ -49,6 +49,22 @@ fun PlaylistHeaderActions(
     onFavorite: (() -> Unit)?,
     buttonHeight: Dp,
 ) {
+    if (musicStyle) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showPlayback) {
+                MusicAction("play.fill", playLabel, onPlayAll, Modifier.weight(1f))
+                MusicAction("shuffle", shuffleLabel, onShuffle, Modifier.weight(1f))
+            }
+            if (onFavorite != null) {
+                MusicIconButton(
+                    if (isFavorite) "heart.fill" else "heart",
+                    stringResource(if (isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+                    onFavorite,
+                )
+            }
+        }
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

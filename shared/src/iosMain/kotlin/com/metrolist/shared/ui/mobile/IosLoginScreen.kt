@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +66,7 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.AccountPickerList
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.sanitizeDataSyncId
 import com.metrolist.shared.utils.BlockScreenshots
@@ -269,7 +269,7 @@ internal fun IosLoginScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = ::close, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                        PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                     }
                 },
                 actions = {
@@ -291,7 +291,7 @@ internal fun IosLoginScreen(
                             onTokenLogin()
                         },
                         shapes = IconButtonDefaults.shapes(),
-                    ) { Icon(MetrolistIcons.Outlined.Token, stringResource(Res.string.token_login)) }
+                    ) { PlatformIcon(MetrolistIcons.Outlined.Token, stringResource(Res.string.token_login)) }
                 },
             )
         },

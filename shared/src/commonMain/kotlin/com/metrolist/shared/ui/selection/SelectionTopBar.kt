@@ -2,6 +2,9 @@
 
 package com.metrolist.shared.ui.selection
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -13,17 +16,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.deselect_all
 import com.metrolist.shared.generated.resources.menu
 import com.metrolist.shared.generated.resources.n_selected
 import com.metrolist.shared.generated.resources.select_all
+import com.metrolist.shared.ui.components.MusicIconButton
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -49,6 +56,25 @@ fun SelectionTopBar(
     val selectedLabel = pluralStringResource(Res.plurals.n_selected, count, count)
     val selectAllChecked = allSelected && count > 0
     val selectAllLabel = stringResource(if (selectAllChecked) Res.string.deselect_all else Res.string.select_all)
+    if (musicStyle) {
+        Row(modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showClose) MusicIconButton("xmark", stringResource(Res.string.cancel), onClose)
+            Text(
+                selectedLabel,
+                Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (showSelectAll) MusicIconButton(if (selectAllChecked) "checkmark.circle.fill" else "circle", selectAllLabel, onSelectAll)
+            MusicIconButton(
+                "ellipsis.circle",
+                stringResource(Res.string.menu),
+                onMore,
+                Modifier.navigationPopupSource(),
+                enabled = moreEnabled,
+            )
+        }
+        return
+    }
     TopAppBar(
         modifier = modifier,
         title = {

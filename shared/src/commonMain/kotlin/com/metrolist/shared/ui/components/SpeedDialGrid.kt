@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
@@ -121,6 +123,7 @@ import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.LocalPlaybackController
+import com.metrolist.shared.ui.screens.homeCardSubtitle
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import com.metrolist.shared.ui.utils.carouselScroll
@@ -262,7 +265,68 @@ fun SpeedDialGrid(
         }
     }
 
-    if (isLandscape) {
+    if (musicStyle) {
+        val surpriseIndex = if (surprisePinned) 0 else items.size
+        val cardWidth = landscapeMaxItemSize * (gridItemSize.thumbnailHeight / GridThumbnailHeight)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            items(contentCount, key = { contentKey(it, surpriseIndex) }) { index ->
+                Column(Modifier.width(cardWidth), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Cell(index, surpriseIndex, Modifier.size(cardWidth))
+                    if (showSurprise && index == surpriseIndex) {
+                        Text(stringResource(Res.string.speed_dial_surprise_action), style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        val item = items[if (showSurprise && index > surpriseIndex) index - 1 else index]
+                        val display =
+                            when (item) {
+                                is PlaylistItem -> localizedBuiltinPlaylist(item)
+                                is SongItem -> SongMetadataState.displayed(item)
+                                else -> item
+                            }
+                        Column(
+                            Modifier.combinedClickable(
+                                enabled = isItemEnabled(item),
+                                onClick = {
+                                    pendingRoll = null
+                                    CollectionPreviews.record(item)
+                                    onItemClick(item)
+                                },
+                                onLongClick = onShowSpeedDialMenu?.let { menu -> { menu(item) } },
+                            ),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (display is SongItem) SongStatusBadges(display)
+                                if (display is AlbumItem && display.isExplicit) ExplicitBadge()
+                                Text(
+                                    display.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = if (Settings.shared.multilineSongTitles) 2 else 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            val subtitle =
+                                when (display) {
+                                    is SongItem -> display.artists.joinToString { it.name }
+                                    is AlbumItem -> display.artists.joinToString { it.name }
+                                    else -> homeCardSubtitle(display)
+                                }
+                            subtitle?.takeIf { it.isNotBlank() }?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else if (isLandscape) {
         val rows = 3
         val surpriseIndex = if (surpriseAtEndOfFirstPage) items.size.coerceAtMost(8) else 0
         val landscapeItemSize = landscapeMaxItemSize * (gridItemSize.thumbnailHeight / GridThumbnailHeight)
@@ -412,6 +476,7 @@ fun SpeedDialGridItem(
         modifier =
             modifier
                 .navigationPopupSource(shape)
+                .then(if (musicStyle) Modifier.semantics { contentDescription = displayItem.title } else Modifier)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.38f }
                 .clip(shape)
                 .focusedItemBorder(shape)
@@ -447,23 +512,25 @@ fun SpeedDialGridItem(
             )
         }
 
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .drawWithCache {
-                        val gradientEnd = (size.height - if (multilineSongTitle) captionHeightPx else 0).coerceAtLeast(1f)
-                        val scrim =
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
-                                startY = if (multilineSongTitle) 0f else size.height / 2f,
-                                endY = gradientEnd,
-                            )
-                        onDrawBehind { drawRect(scrim) }
-                    },
-        )
+        if (!musicStyle) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .drawWithCache {
+                            val gradientEnd = (size.height - if (multilineSongTitle) captionHeightPx else 0).coerceAtLeast(1f)
+                            val scrim =
+                                Brush.verticalGradient(
+                                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
+                                    startY = if (multilineSongTitle) 0f else size.height / 2f,
+                                    endY = gradientEnd,
+                                )
+                            onDrawBehind { drawRect(scrim) }
+                        },
+            )
+        }
 
-        if (!Settings.shared.uiEnhancements && (item is SongItem || item is EpisodeItem)) {
+        if ((musicStyle || !Settings.shared.uiEnhancements) && (item is SongItem || item is EpisodeItem)) {
             SongThumbnailPlayOverlay(
                 isActive = isCurrent,
                 isPlaying = isPlaying,
@@ -471,37 +538,39 @@ fun SpeedDialGridItem(
             )
         }
 
-        Row(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .onSizeChanged { captionHeightPx = it.height }
-                    .padding(7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (item is SongItem) {
-                SongStatusBadges(item)
-            } else if (item is AlbumItem && item.isExplicit) {
-                ExplicitBadge()
-            }
-            Text(
-                text = (item as? SongItem)?.let { SongMetadataState.displayed(it) }?.title ?: displayItem.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
-                color = Color.White,
-                maxLines = if (multilineSongTitle) 3 else 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            profileContentDescription?.let {
-                Icon(
-                    MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(it),
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
+        if (!musicStyle) {
+            Row(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .onSizeChanged { captionHeightPx = it.height }
+                        .padding(7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (item is SongItem) {
+                    SongStatusBadges(item)
+                } else if (item is AlbumItem && item.isExplicit) {
+                    ExplicitBadge()
+                }
+                Text(
+                    text = (item as? SongItem)?.let { SongMetadataState.displayed(it) }?.title ?: displayItem.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    maxLines = if (multilineSongTitle) 3 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                profileContentDescription?.let {
+                    Icon(
+                        MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = stringResource(it),
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
 

@@ -25,7 +25,6 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -78,6 +77,7 @@ import com.metrolist.shared.scrobble.ScrobbleSessions
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.MetrolistIconsBrand
@@ -996,15 +996,15 @@ private fun DiscordErrorPanel(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(MetrolistIcons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error)
+            PlatformIcon(MetrolistIcons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error)
             Spacer(Modifier.width(12.dp))
             Text(message, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
             IconButton(onClick = DiscordRpcManager::clearLastError, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Default.Close, stringResource(Res.string.dismiss))
+                PlatformIcon(MetrolistIcons.Default.Close, stringResource(Res.string.dismiss))
             }
         }
         TextButton(onClick = { host.onCopyText(errorTitle, message) }, enabled = enabled, shapes = ButtonDefaults.shapes()) {
-            Icon(MetrolistIcons.Outlined.ContentCopy, null)
+            PlatformIcon(MetrolistIcons.Outlined.ContentCopy, null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(Res.string.copy))
         }
@@ -1131,7 +1131,7 @@ private fun ScrobbleLoginDialog(
                             ),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Icon(MetrolistIcons.AutoMirrored.Filled.OpenInNew, stringResource(Res.string.open_website))
+                        PlatformIcon(MetrolistIcons.AutoMirrored.Filled.OpenInNew, stringResource(Res.string.open_website))
                     }
                 }
                 TextButton(
@@ -1149,7 +1149,7 @@ private fun ScrobbleLoginDialog(
                 ) {
                     Text(stringResource(Res.string.scrobble_create_account))
                     Spacer(Modifier.width(8.dp))
-                    Icon(MetrolistIcons.AutoMirrored.Filled.OpenInNew, stringResource(Res.string.open_website))
+                    PlatformIcon(MetrolistIcons.AutoMirrored.Filled.OpenInNew, stringResource(Res.string.open_website))
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }

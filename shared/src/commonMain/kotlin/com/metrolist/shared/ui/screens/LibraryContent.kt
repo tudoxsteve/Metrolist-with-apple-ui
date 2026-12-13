@@ -10,6 +10,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -38,6 +40,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +75,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,12 +89,14 @@ import com.metrolist.shared.constants.AlbumFilter
 import com.metrolist.shared.constants.GridRowSpacing
 import com.metrolist.shared.constants.GridScreenPadding
 import com.metrolist.shared.constants.GridTileSpacing
+import com.metrolist.shared.constants.SectionGridCells
 import com.metrolist.shared.constants.currentGridCells
 import com.metrolist.shared.constants.gridTileColumns
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.display_density
 import com.metrolist.shared.generated.resources.filter_downloaded
 import com.metrolist.shared.generated.resources.filter_library
+import com.metrolist.shared.generated.resources.library
 import com.metrolist.shared.generated.resources.library_albums_liked_empty
 import com.metrolist.shared.generated.resources.library_load_failed
 import com.metrolist.shared.generated.resources.liked
@@ -115,6 +121,7 @@ import com.metrolist.shared.model.parseDisplayCount
 import com.metrolist.shared.model.thumbnailAspectRatio
 import com.metrolist.shared.settings.ArtistNameAliases
 import com.metrolist.shared.settings.BlockedContent
+import com.metrolist.shared.settings.GridItemSize
 import com.metrolist.shared.settings.HiddenLibraryItem
 import com.metrolist.shared.settings.HiddenLibraryItemKey
 import com.metrolist.shared.settings.HiddenLibraryItemType
@@ -136,11 +143,15 @@ import com.metrolist.shared.ui.components.ExpandableSearchBar
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.GridCard
 import com.metrolist.shared.ui.components.ListCard
+import com.metrolist.shared.ui.components.MusicIconButton
+import com.metrolist.shared.ui.components.MusicSort
+import com.metrolist.shared.ui.components.MusicSymbol
 import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.albumPlayOverlay
 import com.metrolist.shared.ui.components.libraryArtwork
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.menuAnchorSemantics
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -473,6 +484,7 @@ fun LibraryContent(
             haptics.perform(HapticEvent.DRAG_SNAP)
             if (persist) onManualOrderChange(reorderOrder)
         }
+        val music = musicStyle
         val sizedGrid = isGridView && useGridItemSize && pinchColumns == 0
         val gridGap = if (isGridView) (14 - (if (pinchColumns > 0) pinchColumns else gridColumns) * 2).dp else 8.dp
         val currentLayout =
@@ -480,13 +492,29 @@ fun LibraryContent(
                 isGridView,
                 if (!isGridView) {
                     GridCells.Fixed(1)
+                } else if (music && sizedGrid && Settings.shared.gridItemSize == GridItemSize.BIG) {
+                    SectionGridCells
                 } else if (useGridItemSize) {
                     pinchColumns.takeIf { it > 0 }?.let { GridCells.Fixed(it) } ?: currentGridCells()
                 } else {
                     LibraryGridCells(gridColumns)
                 },
-                horizontalGap = if (sizedGrid) GridTileSpacing else gridGap,
-                verticalGap = if (sizedGrid) GridRowSpacing else gridGap,
+                horizontalGap =
+                    if (music && isGridView) {
+                        16.dp
+                    } else if (sizedGrid) {
+                        GridTileSpacing
+                    } else {
+                        gridGap
+                    },
+                verticalGap =
+                    if (music && isGridView) {
+                        14.dp
+                    } else if (sizedGrid) {
+                        GridRowSpacing
+                    } else {
+                        gridGap
+                    },
             )
         val retainedScrollState = scrollState
         val motionScheme = MaterialTheme.motionScheme
@@ -543,8 +571,8 @@ fun LibraryContent(
                         contentPadding =
                             PaddingValues(
                                 top = topPadding,
-                                start = 16.dp,
-                                end = 16.dp,
+                                start = if (music) 20.dp else 16.dp,
+                                end = if (music) 20.dp else 16.dp,
                                 bottom = bottomPadding + extraBottomPadding,
                             ),
                         horizontalArrangement = Arrangement.spacedBy(layout.horizontalGap),
@@ -795,6 +823,91 @@ private fun LibraryHeader(
                     LibraryFilter.TRACKS
             }
         }
+    if (musicStyle) {
+        Column(Modifier.fillMaxWidth()) {
+            if (selectedFilter == null && !isSearchOpen) {
+                filterOptions.forEach { filter ->
+                    val symbol =
+                        when (filter) {
+                            LibraryFilter.PLAYLISTS -> "music.note.list"
+                            LibraryFilter.ARTISTS -> "music.mic"
+                            LibraryFilter.ALBUMS -> "square.stack"
+                            LibraryFilter.TRACKS -> "music.note"
+                            LibraryFilter.PODCASTS -> "mic"
+                            LibraryFilter.DOWNLOADED -> "arrow.down.circle"
+                            LibraryFilter.LIKED -> "heart"
+                        }
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { onFilterChange(filter) }.heightIn(min = 49.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(15.dp),
+                    ) {
+                        MusicSymbol(symbol, size = 23.dp)
+                        Text(text.filterLabels.getValue(filter), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        MusicSymbol("chevron.forward", size = 14.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    HorizontalDivider(Modifier.padding(start = 38.dp), thickness = 0.5.dp)
+                }
+            } else if (selectedFilter != null) {
+                Row(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button) { onFilterChange(null) }.heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MusicSymbol("chevron.backward", stringResource(Res.string.library), size = 17.dp)
+                    Text(text.filterLabels.getValue(selectedFilter), style = MaterialTheme.typography.headlineSmall)
+                }
+                if (selectedFilter == LibraryFilter.ALBUMS) {
+                    ChipShelf(
+                        AlbumFilter.entries,
+                        Settings.shared.albumFilter,
+                        { it?.let { filter -> Settings.shared.albumFilter = filter } },
+                        { stringResource(if (it == AlbumFilter.LIKED) Res.string.liked else Res.string.filter_library) },
+                        selectionRequired = true,
+                        contentPadding = PaddingValues(0.dp),
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).trackPressPosition { sortMenuOffset = it.round() }) {
+                    MusicSort(text.sortLabels.getValue(sortType), { sortExpanded = true })
+                    ExpressiveSelectionMenu(
+                        expanded = sortExpanded,
+                        onDismissRequest = { sortExpanded = false },
+                        anchorOffset = sortMenuOffset,
+                        options = LibrarySortType.entries.filter { it.isAvailableFor(selectedFilter) },
+                        selectedOption = sortType,
+                        optionLabel = { text.sortLabels.getValue(it) },
+                        onOptionSelected = {
+                            Settings.shared.setLibrarySorting(
+                                sortingFilter,
+                                LibrarySorting(LibraryContentSort.valueOf(it.name), it.defaultDirection),
+                            )
+                        },
+                    )
+                }
+                if (sortType != LibrarySortType.MANUAL) {
+                    MusicIconButton(
+                        if (ascending) "arrow.up" else "arrow.down",
+                        stringResource(
+                            if (ascending) Res.string.playlist_direction_descending else Res.string.playlist_direction_ascending,
+                        ),
+                        {
+                            Settings.shared.setLibrarySorting(
+                                sortingFilter,
+                                sorting.copy(direction = if (ascending) SortDirection.DESCENDING else SortDirection.ASCENDING),
+                            )
+                        },
+                    )
+                }
+                MusicIconButton(if (isSearchOpen) "xmark" else "magnifyingglass", text.search, onSearchToggle)
+                MusicIconButton(if (isGridView) "list.bullet" else "square.grid.2x2", if (isGridView) text.list else text.grid, {
+                    onGridViewChange(!isGridView)
+                })
+            }
+        }
+        return
+    }
     val visibleFilter = selectedFilter.takeIf { it in filterOptions }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChipShelf(

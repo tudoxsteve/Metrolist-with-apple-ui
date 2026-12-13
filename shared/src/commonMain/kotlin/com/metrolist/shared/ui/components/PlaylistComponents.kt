@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -154,17 +155,25 @@ private fun PlaylistTitleAndDescription(
     descriptionVisible.targetState = !description.isNullOrBlank()
     Column(
         modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        horizontalAlignment = if (musicStyle) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ExpandablePlaylistTitle(
                 title = playlist?.title.orEmpty(),
                 style = style,
                 playlistId = playlist?.id,
-                modifier = Modifier.weight(1f).then(titleModifier),
+                modifier = Modifier.weight(1f, fill = !musicStyle).then(titleModifier),
             )
             if (onEdit != null) {
                 IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.Default.Edit, contentDescription = stringResource(Res.string.edit_playlist))
+                    if (musicStyle) {
+                        MusicSymbol(
+                            "pencil",
+                            stringResource(Res.string.edit_playlist),
+                        )
+                    } else {
+                        Icon(MetrolistIcons.Default.Edit, contentDescription = stringResource(Res.string.edit_playlist))
+                    }
                 }
             }
         }
@@ -244,6 +253,7 @@ private fun ExpandablePlaylistTitle(
     Text(
         text = title,
         style = style,
+        textAlign = if (musicStyle) TextAlign.Center else TextAlign.Unspecified,
         maxLines = if (isExpanded) Int.MAX_VALUE else collapsedMaxLines,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { layoutResult ->

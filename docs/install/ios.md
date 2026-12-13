@@ -2,7 +2,7 @@
 
 ## Requirements and download
 
-Use iOS or iPadOS 17 or later. Get `Metrolist.ipa` through [the project channels](README.md#get-the-package) and [verify its checksum](README.md#verify-a-download). The workflow produces an unsigned IPA; sign it for your device before installation.
+For this fork, use the [local IPA build](../development.md) on iOS or iPadOS 17 or later. The SwiftUI navigation and player require iOS 26 or later. Sign the unsigned `dist/Metrolist.ipa` for your device before installation.
 
 ## Sideloading
 
@@ -15,11 +15,11 @@ Follow your tool's setup and refresh instructions. Its OS support and signing li
 
 Use the same signing account and resulting bundle ID for updates. Check the expiry shown by the tool and refresh before it expires. Refresh renews signing; download a new IPA separately to update Metrolist. Keep pairing files private.
 
-To receive updates in AltStore or SideStore, add the source `https://github.com/MetrolistGroup/Metrolist/releases/latest/download/metrolist-altstore.json`. Each stable release regenerates it. Metrolist also shows a notice once per new stable release and opens its release page; it does not install anything.
+Metrolist iOS skips the official release check. Install updated IPAs from this fork manually. The official AltStore source distributes upstream builds.
 
 ## Signing and entitlements
 
-The source bundle ID is `com.metrolist.MetrolistApp`. Tools may rewrite it. The Xcode project defines the app and a WidgetKit extension. Both use the app group `group.com.metrolist.MetrolistApp` to share playback state. Re-sign both binaries with the same app group.
+The source bundle ID is `io.github.tudoxsteve.metrolist.ios`. Tools may rewrite it. The Xcode project defines the app and a WidgetKit extension. Both use the app group `group.io.github.tudoxsteve.metrolist.ios` to share playback state. Re-sign both binaries with the same app group.
 
 `iosApp/Configuration/iosApp.entitlements` requests Associated Domains for `applinks:metrolist.cc`. `Info.plist` declares background audio and `metrolist`/`metrolist-auth` URL schemes. A signing profile may omit Associated Domains; do not assume HTTPS invitations work after re-signing. See [invitation delivery](../listen-together.md#invitation-links).
 

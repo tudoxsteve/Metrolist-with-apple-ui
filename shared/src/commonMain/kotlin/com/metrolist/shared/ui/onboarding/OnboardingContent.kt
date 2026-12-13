@@ -89,6 +89,7 @@ import com.metrolist.shared.generated.resources.onboarding_step_of
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.ui.components.GroupedListItem
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.PredictiveNavigationContent
@@ -364,7 +365,7 @@ private fun OnboardingBottomActions(
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         content.onBack?.let { back ->
             IconButton(onClick = back, enabled = !content.isWorking, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = content.backLabel)
+                PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = content.backLabel)
             }
         }
         if (content.page != OnboardingPage.WELCOME) {
@@ -391,7 +392,7 @@ private fun OnboardingBottomActions(
             Text(content.primaryLabel)
             if (content.page == OnboardingPage.WELCOME) {
                 Spacer(Modifier.width(8.dp))
-                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                PlatformIcon(MetrolistIcons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
             }
         }
     }

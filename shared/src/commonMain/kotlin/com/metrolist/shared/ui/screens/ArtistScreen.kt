@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -50,6 +51,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -60,6 +62,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.carousel.CarouselDefaults
+import androidx.compose.material3.carousel.CarouselItemDrawInfo
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -104,6 +107,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -111,6 +115,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -171,6 +176,9 @@ import com.metrolist.shared.ui.components.ExplicitBadge
 import com.metrolist.shared.ui.components.FittingText
 import com.metrolist.shared.ui.components.ListItemTitle
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
+import com.metrolist.shared.ui.components.MusicAction
+import com.metrolist.shared.ui.components.MusicIconButton
+import com.metrolist.shared.ui.components.MusicSymbol
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.SubscribeConfetti
@@ -183,6 +191,7 @@ import com.metrolist.shared.ui.components.carouselArtworkShape
 import com.metrolist.shared.ui.components.currentSongSemantics
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.loadingShimmer
+import com.metrolist.shared.ui.components.musicStyle
 import com.metrolist.shared.ui.components.rememberCurrentSongArtworkRotation
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -479,6 +488,7 @@ private fun ArtistScreenContent(
 
         val titleBottom = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
         val surface = MaterialTheme.colorScheme.surface
+        val music = musicStyle
         val headerTop = contentPadding.calculateTopPadding()
         // The picture stays put while the list scrolls; the page content slides up over it.
         ArtistHeaderImage(
@@ -509,7 +519,7 @@ private fun ArtistScreenContent(
                             }
                         val top = coverTop.coerceAtLeast(0f)
                         // Rounded like a sheet over the picture, flattening as it reaches the top edge.
-                        val radius = minOf(28.dp.toPx(), top)
+                        val radius = if (music) 0f else minOf(28.dp.toPx(), top)
                         drawRoundRect(
                             color = surface,
                             topLeft = Offset(0f, top),
@@ -616,48 +626,83 @@ private fun ArtistScreenContent(
                 Modifier
                     .drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
                     .focusProperties { if (isTv) down = contentFocusRequester }
-            TopAppBar(
-                title = {
+            if (music) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { appBarBottom.floatValue = it.boundsInWindow().bottom }
+                        .background(surface.copy(alpha = progress))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onBackClick != null) {
+                        MusicIconButton("chevron.backward", stringResource(Res.string.back), onBackClick, color = iconColor)
+                    }
                     Text(
                         artist.displayTitle,
-                        modifier =
-                            Modifier
-                                .graphicsLayer { alpha = progress }
-                                .then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
+                        Modifier.weight(1f).graphicsLayer { alpha = progress },
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                },
-                navigationIcon = {
-                    if (onBackClick != null) {
-                        IconButton(onClick = onBackClick, modifier = buttonModifier, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back), tint = iconColor)
-                        }
-                    }
-                },
-                actions = {
                     if (onRefreshClick != null) {
-                        IconButton(onClick = onRefreshClick, modifier = buttonModifier, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.Outlined.Refresh, stringResource(Res.string.artist_refresh), tint = iconColor)
-                        }
+                        MusicIconButton("arrow.clockwise", stringResource(Res.string.artist_refresh), onRefreshClick, color = iconColor)
                     }
                     if (barMenuClick != null) {
-                        IconButton(
-                            onClick = barMenuClick,
-                            modifier = buttonModifier.navigationPopupSource(),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.artist_actions), tint = iconColor)
-                        }
+                        MusicIconButton(
+                            "ellipsis.circle",
+                            stringResource(Res.string.artist_actions),
+                            barMenuClick,
+                            Modifier.navigationPopupSource(),
+                            iconColor,
+                        )
                     }
-                },
-                modifier =
-                    Modifier
-                        .onGloballyPositioned { appBarBottom.floatValue = it.boundsInWindow().bottom }
-                        .drawBehind { drawRect(surface, alpha = progress) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                windowInsets = headerWindowInsets,
-            )
+                }
+            } else {
+                TopAppBar(
+                    title = {
+                        Text(
+                            artist.displayTitle,
+                            modifier =
+                                Modifier
+                                    .graphicsLayer { alpha = progress }
+                                    .then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    navigationIcon = {
+                        if (onBackClick != null) {
+                            IconButton(onClick = onBackClick, modifier = buttonModifier, shapes = IconButtonDefaults.shapes()) {
+                                Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back), tint = iconColor)
+                            }
+                        }
+                    },
+                    actions = {
+                        if (onRefreshClick != null) {
+                            IconButton(onClick = onRefreshClick, modifier = buttonModifier, shapes = IconButtonDefaults.shapes()) {
+                                Icon(MetrolistIcons.Outlined.Refresh, stringResource(Res.string.artist_refresh), tint = iconColor)
+                            }
+                        }
+                        if (barMenuClick != null) {
+                            IconButton(
+                                onClick = barMenuClick,
+                                modifier = buttonModifier.navigationPopupSource(),
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.artist_actions), tint = iconColor)
+                            }
+                        }
+                    },
+                    modifier =
+                        Modifier
+                            .onGloballyPositioned { appBarBottom.floatValue = it.boundsInWindow().bottom }
+                            .drawBehind { drawRect(surface, alpha = progress) },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    windowInsets = headerWindowInsets,
+                )
+            }
         }
     }
 }
@@ -878,7 +923,38 @@ private fun ArtistHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Leaves the pinned picture behind the list visible until the content scrolls over it.
-        Spacer(Modifier.fillMaxWidth().height(imageHeight))
+        if (musicStyle && !isPlaceholder) {
+            Box(Modifier.fillMaxWidth().height(imageHeight), contentAlignment = Alignment.BottomStart) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
+                        .padding(start = 20.dp, end = 20.dp, top = 52.dp, bottom = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        artist.displayTitle,
+                        Modifier.weight(1f).padding(end = 10.dp).onGloballyPositioned { onTitleBottom(it.boundsInWindow().bottom) },
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineLarge,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Box(
+                        Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .clickable(role = Role.Button, onClick = onPlayAllClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MusicSymbol("play.fill", stringResource(Res.string.artist_play_all), 22.dp, Color.White)
+                    }
+                }
+            }
+        } else {
+            Spacer(Modifier.fillMaxWidth().height(imageHeight))
+        }
         Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
             ArtistHeaderDetails(
                 artist = artist,
@@ -974,7 +1050,9 @@ private fun ArtistHeaderImage(
             Modifier
                 .fillMaxSize()
                 .background(
-                    if (square) {
+                    if (musicStyle) {
+                        Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.52f), 0.33f to Color.Transparent)
+                    } else if (square) {
                         // Only the lower edge blends into the page so the whole picture stays visible.
                         Brush.verticalGradient(
                             0f to Color.Black.copy(alpha = 0.25f),
@@ -1048,7 +1126,7 @@ private fun ArtistHeaderDetails(
         val titleModifier = Modifier.onGloballyPositioned { onTitleBottom(it.boundsInWindow().bottom) }
         if (isPlaceholder && artist.title.isBlank()) {
             ArtistPlaceholderText(titleStyle, titleModifier.loadingShimmer(), 0.6f)
-        } else {
+        } else if (!musicStyle || isPlaceholder) {
             Text(
                 text = artist.displayTitle,
                 modifier = titleModifier.then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
@@ -1119,6 +1197,29 @@ private fun ArtistActionRow(
     val subscribeLabel = stringResource(if (isSubscribed) Res.string.subscribed else Res.string.subscribe)
     val radioLabel = stringResource(Res.string.radio)
     val shuffleLabel = stringResource(Res.string.shuffle)
+    if (musicStyle && isPlaceholder) {
+        Spacer(Modifier.height(rowHeight))
+        return
+    }
+    if (musicStyle) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            MusicAction("shuffle", shuffleLabel, onShuffleClick, Modifier.weight(1f))
+            MusicAction("dot.radiowaves.left.and.right", radioLabel, onMixClick, Modifier.weight(1f))
+            if (showSubscribe) MusicIconButton(if (isSubscribed) "star.fill" else "star", subscribeLabel, onSubscribeClick)
+            if (onMenuClick != null) {
+                MusicIconButton(
+                    "ellipsis.circle",
+                    stringResource(Res.string.artist_actions),
+                    onMenuClick,
+                    Modifier.navigationPopupSource(),
+                )
+            }
+        }
+        if (artist.isBlocked) {
+            MusicAction("person.crop.circle.badge.checkmark", stringResource(Res.string.unblock), onUnblockClick)
+        }
+        return
+    }
     val textStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -1345,7 +1446,7 @@ private fun ArtistSectionContent(
             }
         Surface(
             modifier = if (isWide) Modifier.padding(horizontal = 24.dp).fillMaxWidth() else artistCardModifier(false),
-            shape = MaterialTheme.shapes.large,
+            shape = if (musicStyle) RoundedCornerShape(12.dp) else MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Row(
@@ -1389,10 +1490,14 @@ private fun ArtistSectionContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (onPlayItem != null) {
-                            Button(onClick = { onPlayItem(release) }, shapes = ButtonDefaults.shapes()) {
-                                Icon(MetrolistIcons.Filled.PlayArrow, null, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(Res.string.play))
+                            if (musicStyle) {
+                                MusicIconButton("play.circle.fill", stringResource(Res.string.play), { onPlayItem(release) })
+                            } else {
+                                Button(onClick = { onPlayItem(release) }, shapes = ButtonDefaults.shapes()) {
+                                    Icon(MetrolistIcons.Filled.PlayArrow, null, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(Res.string.play))
+                                }
                             }
                         }
                     }
@@ -1411,7 +1516,7 @@ private fun ArtistSectionContent(
             onItemsVisible = onItemsVisible,
             continuationContent = continuationContent,
         )
-    } else if (isLibrary) {
+    } else if (isLibrary && !musicStyle) {
         val carouselState = rememberCarouselState { items.size + if (continuationContent != null) 1 else 0 }
         // Material 3 1.13 defaults to one item per fling; keep capped momentum with snapping.
         val carouselFling = rememberGalleryFlingBehavior(CarouselDefaults.multiBrowseFlingBehavior(carouselState))
@@ -1451,7 +1556,7 @@ private fun ArtistSectionContent(
                 )
             }
         }
-    } else if (!isVideo && isSongShelf) {
+    } else if (!isVideo && isSongShelf && !isLibrary) {
         if (isTopTracks) {
             Column(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
                 ArtistSongRows(
@@ -1508,22 +1613,13 @@ private fun ArtistSectionContent(
             } else {
                 CarouselItemSize
             }
-        val carouselState = rememberCarouselState { items.size + if (continuationContent != null) 1 else 0 }
-        // Material 3 1.13 defaults to one item per fling; keep capped momentum with snapping.
-        val carouselFling = rememberGalleryFlingBehavior(CarouselDefaults.multiBrowseFlingBehavior(carouselState))
-        HorizontalMultiBrowseCarousel(
-            state = carouselState,
-            flingBehavior = carouselFling,
-            preferredItemWidth = imageSize,
-            itemSpacing = if (isVideo) 12.dp else CarouselItemSpacing,
-            contentPadding = PaddingValues(0.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
-                    .clip(RoundedCornerShape(CarouselItemCornerRadius))
-                    .carouselScroll(carouselState, carouselFling),
-        ) { index ->
+
+        @Composable
+        fun ShelfItem(
+            index: Int,
+            artworkModifier: Modifier,
+            carouselItemDrawInfo: CarouselItemDrawInfo?,
+        ) {
             if (index == items.size) {
                 Box(Modifier.fillMaxWidth().height(imageSize), contentAlignment = Alignment.Center) {
                     continuationContent?.invoke()
@@ -1550,7 +1646,7 @@ private fun ArtistSectionContent(
                         imageSize = imageSize,
                         fillWidth = true,
                         squareArtwork = true,
-                        artworkModifier = Modifier.maskClip(carouselArtworkShape(item)),
+                        artworkModifier = artworkModifier,
                         carouselItemDrawInfo = carouselItemDrawInfo,
                         onAlbumPlay = onPlayItem?.let { play -> { play(item) } }.takeIf { item is AlbumItem },
                         contentPadding = 0.dp,
@@ -1583,6 +1679,35 @@ private fun ArtistSectionContent(
                     )
                 }
             }
+        }
+        if (musicStyle) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(items.size + if (continuationContent != null) 1 else 0) { index ->
+                    Box(Modifier.width(if (isVideo) imageSize else 164.dp)) {
+                        ShelfItem(index, Modifier, null)
+                    }
+                }
+            }
+            return
+        }
+        val carouselState = rememberCarouselState { items.size + if (continuationContent != null) 1 else 0 }
+        // Material 3 1.13 defaults to one item per fling; keep capped momentum with snapping.
+        val carouselFling = rememberGalleryFlingBehavior(CarouselDefaults.multiBrowseFlingBehavior(carouselState))
+        HorizontalMultiBrowseCarousel(
+            state = carouselState,
+            flingBehavior = carouselFling,
+            preferredItemWidth = imageSize,
+            itemSpacing = if (isVideo) 12.dp else CarouselItemSpacing,
+            contentPadding = PaddingValues(0.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPadding)
+                    .clip(RoundedCornerShape(CarouselItemCornerRadius))
+                    .carouselScroll(carouselState, carouselFling),
+        ) { index ->
+            val artwork = items.getOrNull(index)?.let { Modifier.maskClip(carouselArtworkShape(it)) } ?: Modifier
+            ShelfItem(index, artwork, carouselItemDrawInfo)
         }
     }
 }
@@ -1630,6 +1755,7 @@ private fun ArtistSongRows(
                     }
                 }
                 if (song != null) songContainer(song, row) else row()
+                if (musicStyle && index != songs.lastIndex) HorizontalDivider(Modifier.padding(start = 60.dp), thickness = 0.5.dp)
             }
         }
     }

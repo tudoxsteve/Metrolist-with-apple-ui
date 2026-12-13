@@ -47,7 +47,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -124,6 +123,7 @@ import com.metrolist.shared.generated.resources.saved
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.LocalNavSharedTransitionScope
@@ -498,7 +498,7 @@ private fun ViewerPageButton(
         enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
         exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
     ) {
-        FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) { Icon(icon, label) }
+        FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) { PlatformIcon(icon, label) }
     }
 }
 
@@ -513,7 +513,7 @@ private fun ViewerTopBar(
     val uriHandler = LocalUriHandler.current
     Box(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
         FilledTonalIconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterStart), shapes = IconButtonDefaults.shapes()) {
-            Icon(MetrolistIcons.Outlined.Close, stringResource(Res.string.close))
+            PlatformIcon(MetrolistIcons.Outlined.Close, stringResource(Res.string.close))
         }
         if (count > 1) {
             Text(
@@ -528,7 +528,7 @@ private fun ViewerTopBar(
             modifier = Modifier.align(Alignment.CenterEnd),
             shapes = IconButtonDefaults.shapes(),
         ) {
-            Icon(MetrolistIcons.Outlined.Image, stringResource(Res.string.artist_photo_open_original))
+            PlatformIcon(MetrolistIcons.Outlined.Image, stringResource(Res.string.artist_photo_open_original))
         }
     }
 }
@@ -636,7 +636,7 @@ private fun PhotoDetailsSheet(
                 ) {
                     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
+                            PlatformIcon(
                                 if (details?.authorName != null) MetrolistIcons.Outlined.Person else MetrolistIcons.Outlined.Image,
                                 null,
                                 Modifier.size(24.dp),
@@ -670,7 +670,7 @@ private fun PhotoDetailsSheet(
                 if (loading) ContainedLoadingIndicator(Modifier.size(24.dp))
                 photo.pageUrl?.let { pageUrl ->
                     IconButton(onClick = { val _ = runCatching { uriHandler.openUri(pageUrl) } }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.OpenInNew, stringResource(Res.string.artist_photo_view_on_lastfm))
+                        PlatformIcon(MetrolistIcons.AutoMirrored.Filled.OpenInNew, stringResource(Res.string.artist_photo_view_on_lastfm))
                     }
                 }
             }
@@ -708,7 +708,7 @@ private fun PhotoDetailsSheet(
                     onClick = { actions.share(photo.pageUrl ?: photo.url) },
                     modifier = Modifier.size(56.dp),
                     shapes = IconButtonDefaults.shapes(),
-                ) { Icon(MetrolistIcons.Outlined.Share, stringResource(Res.string.share)) }
+                ) { PlatformIcon(MetrolistIcons.Outlined.Share, stringResource(Res.string.share)) }
                 FilledTonalButton(
                     onClick = onSave,
                     enabled = !saving,
@@ -724,7 +724,7 @@ private fun PhotoDetailsSheet(
                     if (saving) {
                         ContainedLoadingIndicator(Modifier.size(ButtonDefaults.IconSize))
                     } else {
-                        Icon(MetrolistIcons.Outlined.Download, null, Modifier.size(ButtonDefaults.IconSize))
+                        PlatformIcon(MetrolistIcons.Outlined.Download, null, Modifier.size(ButtonDefaults.IconSize))
                     }
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     Text(stringResource(Res.string.action_download), style = MaterialTheme.typography.titleMedium)

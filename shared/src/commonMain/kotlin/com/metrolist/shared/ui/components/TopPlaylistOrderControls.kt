@@ -92,65 +92,69 @@ fun TopPlaylistOrderControls(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.trackPressPosition { menuOffset = it.round() }) {
-            SplitButtonLayout(
-                leadingButton = {
-                    SplitButtonDefaults.TonalLeadingButton(
-                        onClick = {
-                            if (!leadingFocusRequester.requestFocus()) focusManager.clearFocus()
-                            menuExpanded = true
-                        },
-                        modifier =
-                            Modifier
-                                .focusRequester(leadingFocusRequester)
-                                .tvFocusHighlight(
-                                    RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 4.dp, bottomEnd = 4.dp),
-                                ).menuAnchorSemantics(menuExpanded)
-                                .semantics { contentDescription = text.sortOptions },
-                    ) {
-                        Text(text.periodLabels.getValue(period), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                    }
-                },
-                trailingButton = {
-                    SplitButtonDefaults.TrailingButton(
-                        colors = ButtonDefaults.filledTonalButtonColors(),
-                        elevation = ButtonDefaults.filledTonalButtonElevation(),
-                        onClick = {
-                            if (!trailingFocusRequester.requestFocus()) focusManager.clearFocus()
-                            onSortDirectionChange(
-                                if (sortDirection == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING,
-                            )
-                        },
-                        modifier =
-                            Modifier
-                                .focusRequester(trailingFocusRequester)
-                                .tvFocusHighlight(
-                                    RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 24.dp, bottomEnd = 24.dp),
-                                ).clip(
-                                    RoundedCornerShape(
-                                        topStart = 4.dp,
-                                        bottomStart = 4.dp,
-                                        topEnd = 24.dp,
-                                        bottomEnd = 24.dp,
-                                    ),
-                                ),
-                        shapes = SplitButtonDefaults.trailingButtonShapesFor(SplitButtonDefaults.MediumContainerHeight),
-                    ) {
-                        val rotation by animateFloatAsState(
-                            targetValue = if (sortDirection == SortDirection.ASCENDING) 180f else 0f,
-                            label = "Top playlist sort direction icon rotation",
-                        )
-                        Icon(
-                            imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
-                            contentDescription = if (sortDirection == SortDirection.ASCENDING) text.descending else text.ascending,
+        Box(Modifier.then(if (musicStyle) Modifier.weight(1f) else Modifier).trackPressPosition { menuOffset = it.round() }) {
+            if (musicStyle) {
+                MusicSort(text.periodLabels.getValue(period), { menuExpanded = true }, Modifier.menuAnchorSemantics(menuExpanded))
+            } else {
+                SplitButtonLayout(
+                    leadingButton = {
+                        SplitButtonDefaults.TonalLeadingButton(
+                            onClick = {
+                                if (!leadingFocusRequester.requestFocus()) focusManager.clearFocus()
+                                menuExpanded = true
+                            },
                             modifier =
                                 Modifier
-                                    .size(SplitButtonDefaults.TrailingIconSize)
-                                    .graphicsLayer { rotationZ = rotation },
-                        )
-                    }
-                },
-            )
+                                    .focusRequester(leadingFocusRequester)
+                                    .tvFocusHighlight(
+                                        RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 4.dp, bottomEnd = 4.dp),
+                                    ).menuAnchorSemantics(menuExpanded)
+                                    .semantics { contentDescription = text.sortOptions },
+                        ) {
+                            Text(text.periodLabels.getValue(period), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                    },
+                    trailingButton = {
+                        SplitButtonDefaults.TrailingButton(
+                            colors = ButtonDefaults.filledTonalButtonColors(),
+                            elevation = ButtonDefaults.filledTonalButtonElevation(),
+                            onClick = {
+                                if (!trailingFocusRequester.requestFocus()) focusManager.clearFocus()
+                                onSortDirectionChange(
+                                    if (sortDirection == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING,
+                                )
+                            },
+                            modifier =
+                                Modifier
+                                    .focusRequester(trailingFocusRequester)
+                                    .tvFocusHighlight(
+                                        RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 24.dp, bottomEnd = 24.dp),
+                                    ).clip(
+                                        RoundedCornerShape(
+                                            topStart = 4.dp,
+                                            bottomStart = 4.dp,
+                                            topEnd = 24.dp,
+                                            bottomEnd = 24.dp,
+                                        ),
+                                    ),
+                            shapes = SplitButtonDefaults.trailingButtonShapesFor(SplitButtonDefaults.MediumContainerHeight),
+                        ) {
+                            val rotation by animateFloatAsState(
+                                targetValue = if (sortDirection == SortDirection.ASCENDING) 180f else 0f,
+                                label = "Top playlist sort direction icon rotation",
+                            )
+                            Icon(
+                                imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
+                                contentDescription = if (sortDirection == SortDirection.ASCENDING) text.descending else text.ascending,
+                                modifier =
+                                    Modifier
+                                        .size(SplitButtonDefaults.TrailingIconSize)
+                                        .graphicsLayer { rotationZ = rotation },
+                            )
+                        }
+                    },
+                )
+            }
             ExpressiveSelectionMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
@@ -161,5 +165,6 @@ fun TopPlaylistOrderControls(
                 onOptionSelected = { option -> onPeriodChange(option) },
             )
         }
+        if (musicStyle) MusicSortDirection(sortDirection, text.ascending, text.descending, onSortDirectionChange)
     }
 }

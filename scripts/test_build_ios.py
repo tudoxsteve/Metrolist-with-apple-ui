@@ -37,7 +37,8 @@ def main():
     xcconfig = xcconfig_path.read_text()
     inherited_settings = {
         "PRODUCT_NAME": "Metrolist",
-        "PRODUCT_BUNDLE_IDENTIFIER": "com.metrolist.MetrolistApp",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(METROLIST_BUNDLE_ID)",
+        "METROLIST_BUNDLE_ID": "io.github.tudoxsteve.metrolist.ios",
         "CODE_SIGN_ENTITLEMENTS": "Configuration/iosApp.entitlements",
         "SWIFT_VERSION": "5.9",
         "IPHONEOS_DEPLOYMENT_TARGET": "15.0",
@@ -120,6 +121,8 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         (root / "scripts").mkdir()
+        (root / "iosApp/Configuration").mkdir(parents=True)
+        shutil.copy2(xcconfig_path, root / "iosApp/Configuration/Config.xcconfig")
         (root / "bin").mkdir()
         (root / "gradle.properties").write_text("appVersion=14.0.0-a16\n")
         script = root / "scripts/build_ios.sh"

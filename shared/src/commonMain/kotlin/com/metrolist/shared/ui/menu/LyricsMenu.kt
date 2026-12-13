@@ -19,7 +19,6 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -66,6 +65,7 @@ import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.Material3MenuGroup
 import com.metrolist.shared.ui.components.Material3MenuItemData
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlayerMenuPrimaryActions
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -226,7 +226,7 @@ fun LyricsMenu(
                             Material3MenuItemData(
                                 title = { Text(stringResource(Res.string.ai_translation_for_track)) },
                                 icon = {
-                                    Icon(
+                                    PlatformIcon(
                                         imageVector = MetrolistIcons.Outlined.Translate,
                                         contentDescription = null,
                                     )
@@ -258,7 +258,7 @@ fun LyricsMenu(
                                     title = { Text(stringResource(Res.string.ai_translation_new_title)) },
                                     description = { Text(stringResource(Res.string.ai_translation_new_desc)) },
                                     icon = {
-                                        Icon(
+                                        PlatformIcon(
                                             imageVector = MetrolistIcons.Outlined.Cached,
                                             contentDescription = null,
                                         )
@@ -276,7 +276,7 @@ fun LyricsMenu(
                             Material3MenuItemData(
                                 title = { Text(stringResource(Res.string.lyrics_show_translations)) },
                                 icon = {
-                                    Icon(
+                                    PlatformIcon(
                                         imageVector = MetrolistIcons.Outlined.Translate,
                                         contentDescription = null,
                                     )
@@ -307,7 +307,7 @@ fun LyricsMenu(
                                 )
                             },
                             icon = {
-                                Icon(
+                                PlatformIcon(
                                     imageVector = MetrolistIcons.Outlined.Translate,
                                     contentDescription = null,
                                 )
@@ -340,7 +340,7 @@ fun LyricsMenu(
                                     Text(sign + stringResource(Res.string.offset_ms, lyricsUiState.timingOffsetMs))
                                 },
                                 icon = {
-                                    Icon(
+                                    PlatformIcon(
                                         imageVector = MetrolistIcons.Outlined.FastForward,
                                         contentDescription = null,
                                     )
@@ -366,7 +366,7 @@ fun LyricsMenu(
                                 )
                             },
                             icon = {
-                                Icon(
+                                PlatformIcon(
                                     imageVector = MetrolistIcons.Outlined.ContentCopy,
                                     contentDescription = null,
                                 )
@@ -387,7 +387,7 @@ fun LyricsMenu(
                         Material3MenuItemData(
                             title = { Text(stringResource(Res.string.open_lyrics_settings)) },
                             icon = {
-                                Icon(
+                                PlatformIcon(
                                     imageVector = MetrolistIcons.Outlined.Settings,
                                     contentDescription = null,
                                 )

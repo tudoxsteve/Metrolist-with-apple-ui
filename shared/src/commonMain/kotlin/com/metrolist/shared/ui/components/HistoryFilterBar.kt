@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -120,7 +119,7 @@ fun HistoryFilterBar(
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(text.searchLabel) },
                         leadingIcon = {
-                            Icon(
+                            PlatformIcon(
                                 imageVector = MetrolistIcons.Default.Search,
                                 contentDescription = null,
                             )
@@ -128,7 +127,7 @@ fun HistoryFilterBar(
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { onQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
-                                    Icon(
+                                    PlatformIcon(
                                         imageVector = MetrolistIcons.Default.Clear,
                                         contentDescription = stringResource(Res.string.clear_search),
                                     )
@@ -216,7 +215,7 @@ fun HistoryFilterBar(
                                     targetValue = if (sortDirection == SortDirection.ASCENDING) 180f else 0f,
                                     label = "History sort arrow",
                                 )
-                                Icon(
+                                PlatformIcon(
                                     imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
                                     contentDescription =
                                         stringResource(

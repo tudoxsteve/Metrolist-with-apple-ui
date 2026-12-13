@@ -9,7 +9,6 @@ build_dir="$root_dir/iosApp/build"
 derived_data_dir="$root_dir/iosApp/DerivedData"
 scheme="iosApp"
 project_path="$root_dir/iosApp/iosApp.xcodeproj"
-bundle_id="com.metrolist.MetrolistApp"
 
 mode="sim"
 configuration="Debug"
@@ -57,6 +56,9 @@ if ! command -v xcodebuild &>/dev/null; then
   exit 1
 fi
 
+bundle_id="$(awk '$1 == "METROLIST_BUNDLE_ID" { print $3; exit }' "$root_dir/iosApp/Configuration/Config.xcconfig")"
+: "${bundle_id:?Missing METROLIST_BUNDLE_ID in Config.xcconfig}"
+
 marketing_version="$(bash "$root_dir/scripts/ios_version.sh")"
 build_version="$marketing_version"
 
@@ -74,6 +76,7 @@ if [[ "$mode" == "ipa" ]]; then
     -scheme "$scheme" \
     -configuration "$configuration" \
     -destination 'generic/platform=iOS' \
+    -derivedDataPath "$derived_data_dir" \
     -archivePath "$archive_path" \
     CODE_SIGNING_ALLOWED=NO \
     CODE_SIGNING_REQUIRED=NO \

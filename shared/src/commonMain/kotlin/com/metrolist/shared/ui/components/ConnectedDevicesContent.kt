@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -113,7 +112,7 @@ fun ConnectedDevicesContent(
                     },
             )
             FilledTonalIconButton(onClick = onClose, modifier = closeButtonModifier, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Outlined.Close, stringResource(Res.string.close))
+                PlatformIcon(MetrolistIcons.Outlined.Close, stringResource(Res.string.close))
             }
         }
         if (empty) {
@@ -229,17 +228,17 @@ fun ConnectedDevicesContent(
                     TextButton(onClick = { showDefaults = true }, shapes = ButtonDefaults.shapes()) {
                         Text(pairedDevices.firstOrNull { it.deviceId == defaultDeviceId }?.deviceName ?: stringResource(Res.string.none))
                     }
-                    DropdownMenu(expanded = showDefaults, onDismissRequest = { showDefaults = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.none)) },
+                    DropdownMenu(nativeActions = true, expanded = showDefaults, onDismissRequest = { showDefaults = false }) {
+                        DropdownAction(
+                            title = stringResource(Res.string.none),
                             onClick = {
                                 defaultDeviceId = ""
                                 showDefaults = false
                             },
                         )
                         pairedDevices.forEach { device ->
-                            DropdownMenuItem(
-                                text = { Text(device.deviceName) },
+                            DropdownAction(
+                                title = device.deviceName,
                                 onClick = {
                                     defaultDeviceId = device.deviceId
                                     showDefaults = false
@@ -360,7 +359,7 @@ private fun ConnectedDeviceRow(
             if (connecting) LoadingIndicator(Modifier.size(20.dp))
             if (connected) {
                 IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.Outlined.Close, stringResource(Res.string.disconnect_cast))
+                    PlatformIcon(MetrolistIcons.Outlined.Close, stringResource(Res.string.disconnect_cast))
                 }
             }
         }

@@ -30,7 +30,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -112,6 +111,7 @@ import com.metrolist.shared.ui.components.HistoryEntryRow
 import com.metrolist.shared.ui.components.HistoryFilterBar
 import com.metrolist.shared.ui.components.HistoryFilterBarText
 import com.metrolist.shared.ui.components.LocalVisualWorkActive
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
@@ -261,7 +261,7 @@ fun HistoryContent(
                         modifier = Modifier.tvFocusHighlight(CircleShape),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(
+                        PlatformIcon(
                             MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.back),
                         )
@@ -537,7 +537,7 @@ private fun EmptyHistory(onRefresh: (() -> Unit)?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
+        PlatformIcon(
             MetrolistIcons.Outlined.History,
             null,
             modifier = Modifier.size(MdSpacing.xl),
@@ -552,7 +552,7 @@ private fun EmptyHistory(onRefresh: (() -> Unit)?) {
         if (onRefresh != null) {
             Spacer(Modifier.height(MdSpacing.xs))
             FilledTonalIconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.Outlined.Refresh, stringResource(Res.string.history_refresh))
+                PlatformIcon(MetrolistIcons.Outlined.Refresh, stringResource(Res.string.history_refresh))
             }
         }
     }

@@ -99,6 +99,7 @@ import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.PlatformIcon
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.singleLineMarquee
@@ -393,7 +394,7 @@ internal fun DiscordPresenceCard(
                 }
                 if (editMode) {
                     Spacer(Modifier.width(8.dp))
-                    Icon(
+                    PlatformIcon(
                         MetrolistIcons.Outlined.Edit,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
@@ -426,7 +427,7 @@ internal fun DiscordPresenceCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
+                    PlatformIcon(
                         MetrolistIcons.Outlined.Edit,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
@@ -541,7 +542,7 @@ internal fun DiscordPresenceCard(
                 Text(button.first, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (editMode) {
                     Spacer(Modifier.width(8.dp))
-                    Icon(
+                    PlatformIcon(
                         MetrolistIcons.Outlined.Edit,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
@@ -604,7 +605,7 @@ private fun DiscordEditableLine(
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
-        Icon(
+        PlatformIcon(
             MetrolistIcons.Outlined.Edit,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
@@ -660,7 +661,7 @@ internal fun DiscordTemplateEditorRow(
             )
         }
         Spacer(Modifier.width(16.dp))
-        Icon(
+        PlatformIcon(
             MetrolistIcons.Outlined.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,

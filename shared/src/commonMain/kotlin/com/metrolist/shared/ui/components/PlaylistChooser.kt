@@ -25,7 +25,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -203,7 +202,7 @@ fun PlaylistChooserContent(
                     enabled = !busy,
                     shapes = IconButtonDefaults.shapes(),
                 ) {
-                    Icon(
+                    PlatformIcon(
                         imageVector = MetrolistIcons.Outlined.Close,
                         contentDescription = stringResource(Res.string.close),
                     )
@@ -247,7 +246,7 @@ fun PlaylistChooserContent(
                                 Material3MenuItemData(
                                     title = { Text(stringResource(Res.string.create_playlist)) },
                                     icon = {
-                                        Icon(
+                                        PlatformIcon(
                                             imageVector = MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd,
                                             contentDescription = null,
                                         )

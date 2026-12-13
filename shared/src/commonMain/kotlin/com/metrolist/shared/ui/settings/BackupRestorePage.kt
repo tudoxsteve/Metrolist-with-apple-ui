@@ -4,12 +4,15 @@
 
 package com.metrolist.shared.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -66,7 +69,11 @@ import com.metrolist.shared.generated.resources.restore_confirm_title
 import com.metrolist.shared.generated.resources.restore_failed
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.MusicAction
+import com.metrolist.shared.ui.components.MusicSymbol
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.musicStyle
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -115,18 +122,32 @@ fun BackupRestorePage(
         Text(stringResource(Res.string.automatic_backup_location), style = MaterialTheme.typography.bodyMedium)
         Row(
             modifier =
-                Modifier.fillMaxWidth().toggleable(
-                    value = settings.autoBackupEnabled,
-                    role = Role.Switch,
-                    onValueChange = {
-                        settings.autoBackupEnabled = it
-                        onAutoBackupSettingsChanged()
-                    },
-                ),
+                Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (musicStyle) {
+                            Modifier
+                                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        } else {
+                            Modifier
+                        },
+                    ).toggleable(
+                        value = settings.autoBackupEnabled,
+                        role = Role.Switch,
+                        onValueChange = {
+                            settings.autoBackupEnabled = it
+                            onAutoBackupSettingsChanged()
+                        },
+                    ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(Res.string.automatic_backup_description), modifier = Modifier.weight(1f))
-            Switch(checked = settings.autoBackupEnabled, onCheckedChange = null)
+            if (musicStyle) {
+                ExpressiveSwitch(checked = settings.autoBackupEnabled, onCheckedChange = null)
+            } else {
+                Switch(checked = settings.autoBackupEnabled, onCheckedChange = null)
+            }
         }
         if (settings.autoBackupEnabled) {
             Text(stringResource(Res.string.automatic_backup_frequency), style = MaterialTheme.typography.titleSmall)
@@ -143,8 +164,14 @@ fun BackupRestorePage(
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = autoBackupFrequency == frequency, onClick = null)
-                    Spacer(Modifier.width(8.dp))
+                    if (musicStyle) {
+                        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                            if (autoBackupFrequency == frequency) MusicSymbol("checkmark")
+                        }
+                    } else {
+                        RadioButton(selected = autoBackupFrequency == frequency, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text(
                         stringResource(
                             when (frequency) {
@@ -157,13 +184,8 @@ fun BackupRestorePage(
                 }
             }
         }
-        Button(
-            onClick = { showBackupWarning = true },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = status != BackupRestoreStatus.BUSY,
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Text(stringResource(Res.string.create_backup))
+        BackupAction("square.and.arrow.up", stringResource(Res.string.create_backup), status != BackupRestoreStatus.BUSY) {
+            showBackupWarning = true
         }
         Text(stringResource(Res.string.backup_restore_import_desc), style = MaterialTheme.typography.bodyMedium)
         status?.let {
@@ -207,25 +229,18 @@ fun BackupRestorePage(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Button(
-            onClick = { showRestoreWarning = true },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = status != BackupRestoreStatus.BUSY,
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Text(stringResource(Res.string.restore_backup))
+        BackupAction("square.and.arrow.down", stringResource(Res.string.restore_backup), status != BackupRestoreStatus.BUSY) {
+            showRestoreWarning = true
         }
         onImportForeign?.let { importForeign ->
             Text(stringResource(Res.string.foreign_import_desc), style = MaterialTheme.typography.bodyMedium)
             foreignImportStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            Button(
-                onClick = importForeign,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = status != BackupRestoreStatus.BUSY,
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(Res.string.foreign_import_title))
-            }
+            BackupAction(
+                "square.and.arrow.down",
+                stringResource(Res.string.foreign_import_title),
+                status != BackupRestoreStatus.BUSY,
+                importForeign,
+            )
         }
     }
 
@@ -285,5 +300,21 @@ fun BackupRestorePage(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun BackupAction(
+    symbol: String,
+    title: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    if (musicStyle) {
+        MusicAction(symbol, title, onClick, Modifier.fillMaxWidth(), enabled)
+    } else {
+        Button(onClick = onClick, modifier = Modifier.fillMaxWidth(), enabled = enabled, shapes = ButtonDefaults.shapes()) {
+            Text(title)
+        }
     }
 }
